@@ -47,7 +47,10 @@ public class WsAddressingSerializerTests
     {
         const string xml = "<a:EndpointReference xmlns:a=\"urn:unknown\" />";
         using var reader = XmlDictionaryReader.CreateTextReader(Encoding.UTF8.GetBytes(xml), XmlDictionaryReaderQuotas.Max);
-        Assert.False(new WsAddressingSerializer().TryReadEntity(reader, null, out _));
+        reader.MoveToContent();
+        var serializer = new WsSerializer([new WsAddressingSerializer()]);
+        var context = new WsSerializationContext { Addressing = WsAddressingConstants.Addressing10 };
+        Assert.False(serializer.TryReadEntity<EndpointReference>(reader, context, out _));
         Assert.Equal("EndpointReference", reader.LocalName);
     }
 
@@ -69,11 +72,11 @@ public class WsAddressingSerializerTests
         var context = new WsSerializationContext { Addressing = WsAddressingConstants.Addressing10 };
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            new WsAddressingSerializer().WriteEntity(writer, new EndpointReference { Uri = "https://example.test/service" }, null, context);
+            new WsSerializer([new WsAddressingSerializer()]).WriteEntity(writer, new EndpointReference { Uri = "https://example.test/service" }, context);
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
-        Assert.Equal("https://example.test/service", new WsAddressingSerializer().ReadEntity(reader, null, context).Uri);
+        Assert.Equal("https://example.test/service", new WsSerializer([new WsAddressingSerializer()]).ReadEntity<EndpointReference>(reader, context).Uri);
     }
 
     [Fact]
@@ -81,5 +84,62 @@ public class WsAddressingSerializerTests
     {
         Assert.DoesNotContain(typeof(WsAddressingSerializer).Assembly.GetReferencedAssemblies(),
             assembly => assembly.Name == "Solid.IdentityModel.Protocols.WsTrust");
+    }
+
+    [Theory]
+    [InlineData("http://www.w3.org/2005/08/addressing")]
+    [InlineData("http://schemas.xmlsoap.org/ws/2004/08/addressing")]
+    public void AggregateUsesDerivedEntityAndParentLastChildHook(string ns)
+    {
+        var extension = new ExtensibleAddressingSerializer();
+        var serializer = new WsSerializer([extension]);
+        var context = new WsSerializationContext { Addressing = WsAddressingConstants.KnownNamespaces[ns] };
+        var xml = $"<a:EndpointReference xmlns:a='{ns}' xmlns:x='urn:test' x:flag='yes'><a:Address>https://example.test/service</a:Address><x:Extension/></a:EndpointReference>";
+        using var reader = XmlDictionaryReader.CreateTextReader(Encoding.UTF8.GetBytes(xml), XmlDictionaryReaderQuotas.Max);
+
+        var entity = Assert.IsType<DerivedEndpointReference>(serializer.ReadEntity<EndpointReference>(reader, context));
+        Assert.True(entity.ChildHookCalled);
+        Assert.Single(entity.AdditionalXmlElements);
+        Assert.Equal("yes", Assert.Single(entity.AdditionalXmlAttributes).Value);
+
+        using var stream = new MemoryStream();
+        using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
+            serializer.WriteEntity(writer, (EndpointReference)entity, context);
+        Assert.True(extension.WriterCalled);
+        stream.Position = 0;
+        using var output = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
+        var roundTripped = serializer.ReadEntity<EndpointReference>(output, context);
+        Assert.Equal(entity.Uri, roundTripped.Uri);
+        Assert.Single(roundTripped.AdditionalXmlElements);
+    }
+
+    private sealed class DerivedEndpointReference : EndpointReference
+    {
+        public bool ChildHookCalled { get; set; }
+    }
+
+    private sealed class ExtensibleAddressingSerializer : WsAddressingSerializer
+    {
+        public bool WriterCalled { get; private set; }
+
+        protected override EndpointReference CreateEndpointReference(WsSerializationContext context, Microsoft.IdentityModel.Xml.XmlAttributeDescriptor[] attributes)
+        {
+            var reference = new DerivedEndpointReference();
+            foreach (var attribute in attributes)
+                reference.AdditionalXmlAttributes.Add(attribute);
+            return reference;
+        }
+
+        protected override void ReadEndpointReferenceChildNode(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, EndpointReferenceReadState state, EndpointReference reference)
+        {
+            ((DerivedEndpointReference)reference).ChildHookCalled = true;
+            base.ReadEndpointReferenceChildNode(reader, serializer, context, state, reference);
+        }
+
+        protected override void WriteEndpointReference(XmlDictionaryWriter writer, EndpointReference entity, WsSerializer serializer, WsSerializationContext context)
+        {
+            WriterCalled = true;
+            base.WriteEndpointReference(writer, entity, serializer, context);
+        }
     }
 }

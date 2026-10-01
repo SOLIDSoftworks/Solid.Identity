@@ -70,7 +70,7 @@ namespace Solid.IdentityModel.Protocols.WsPolicy
 
             writer.WriteStartElement(serializationContext.SecurityPolicy.DefaultPrefix, WsSecurityPolicyElements.AppliesTo, serializationContext.SecurityPolicy.Namespace);
             if (appliesTo.EndpointReference != null)
-                new WsAddressingSerializer().WriteEntity(writer, appliesTo.EndpointReference, null, serializationContext);
+                new WsSerializer([new WsAddressingSerializer()]).WriteEntity(writer, appliesTo.EndpointReference, serializationContext);
 
             writer.WriteEndElement();
         }

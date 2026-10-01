@@ -8,7 +8,7 @@ using XmlException = System.Xml.XmlException;
 
 namespace Solid.IdentityModel.Protocols.WsAddressing
 {
-    public class WsAddressingSerializer : ProtocolSerializer, IProtocolSerializer<EndpointReference>
+    public partial class WsAddressingSerializer : ProtocolSerializer
     {
         /// <summary>
         /// Reads an <see cref="EndpointReference"/>
@@ -16,15 +16,9 @@ namespace Solid.IdentityModel.Protocols.WsAddressing
         /// <param name="reader">The xml dictionary reader.</param>
         /// <returns>An <see cref="EndpointReference"/> instance.</returns>
         public virtual EndpointReference ReadEndpointReference(XmlDictionaryReader reader)
-            => ReadEntity(reader, null);
+            => ReadEndpointReference(reader, null, CreateContext(reader));
 
         protected override string[] SupportedEntities => [WsAddressingElements.EndpointReference];
-
-        public EndpointReference ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-            => ReadEndpointReference(reader, serializer, CreateContext(reader));
-
-        public EndpointReference ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-            => ReadEndpointReference(reader, serializer, context);
 
         private EndpointReference ReadEndpointReference(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
         {
@@ -32,19 +26,6 @@ namespace Solid.IdentityModel.Protocols.WsAddressing
             _ = TryReadEndpointReference(reader, serializer, context, out var reference);
             return reference;
         }
-
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out EndpointReference entity)
-        {
-            if (reader == null)
-                throw LogHelper.LogArgumentNullException(nameof(reader));
-            reader.MoveToContent();
-            if (reader.LocalName != WsAddressingElements.EndpointReference || !WsAddressingConstants.KnownNamespaces.ContainsKey(reader.NamespaceURI))
-                return Out.False(out entity);
-            return TryReadEndpointReference(reader, serializer, CreateContext(reader), out entity);
-        }
-
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out EndpointReference entity)
-            => TryReadEndpointReference(reader, serializer, context, out entity);
 
         protected virtual bool TryReadEndpointReference(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out EndpointReference entity)
         {
@@ -55,13 +36,13 @@ namespace Solid.IdentityModel.Protocols.WsAddressing
             if (context.Addressing == null)
                 throw LogHelper.LogArgumentNullException(nameof(context.Addressing));
 
-            reader.MoveToContent();
             if(reader.LocalName != WsAddressingElements.EndpointReference || reader.NamespaceURI != context.Addressing.Namespace)
                 return Out.False(out entity);
             
             var attributes = XmlAttributeDescriptor.ReadAttributes(reader);
             var result = CreateEndpointReference(context, attributes);
-            ReadNode<EndpointReference, EndpointReferenceReadState>(reader, serializer, context, result, ReadEndpointReferenceChildNode);
+            ReadNode<EndpointReference, EndpointReferenceReadState>(reader, serializer, context, result,
+                (r, s, c, reference, state) => ReadEndpointReferenceChildNode(r, s, c, state, reference));
 
             if (string.IsNullOrEmpty(result.Uri))
                 throw XmlUtil.LogReadException(LogMessages.IDX15011, context.Addressing.Namespace, WsAddressingElements.Address, reader.NamespaceURI, reader.LocalName);
@@ -69,9 +50,6 @@ namespace Solid.IdentityModel.Protocols.WsAddressing
             entity = result;
             return true;
         }
-
-        public void WriteEntity(XmlDictionaryWriter writer, EndpointReference entity, WsSerializer serializer, WsSerializationContext context)
-            => WriteEndpointReference(writer, entity, serializer, context);
 
         protected virtual void WriteEndpointReference(XmlDictionaryWriter writer, EndpointReference entity, WsSerializer serializer, WsSerializationContext context)
         {
@@ -100,7 +78,7 @@ namespace Solid.IdentityModel.Protocols.WsAddressing
             return reference;
         }
 
-        protected virtual void ReadEndpointReferenceChildNode(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, EndpointReference reference, EndpointReferenceReadState state)
+        protected virtual void ReadEndpointReferenceChildNode(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, EndpointReferenceReadState state, EndpointReference reference)
         {
             if (reader.LocalName == WsAddressingElements.Address && reader.NamespaceURI == context.Addressing.Namespace)
             {
