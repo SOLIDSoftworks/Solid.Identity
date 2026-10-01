@@ -6,10 +6,7 @@ using XmlException = Microsoft.IdentityModel.Xml.XmlException;
 
 namespace Solid.IdentityModel.Protocols.XmlEnc;
 
-public class WsSecurityExampleSerializer : ProtocolSerializer,
-    IProtocolSerializer<ExampleValueEntity>,
-    IProtocolSerializer<ExampleXmlOpenEntity>,
-    IProtocolSerializer<ExampleKnownChildEntity>
+public partial class WsSecurityExampleSerializer : ProtocolSerializer
 {
     // Always returns the corresponding constants so that the serializer can read and write xml entities in the correct namespace
     protected override WsProtocolConstants GetProtocolConstants(WsSerializationContext context)
@@ -18,7 +15,6 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
     protected override WsSerializationContext CreateContext(string ns)
     {
         if(!WsSecurityConstants.KnownNamespaces.TryGetValue(ns, out var ws))
-            // Create IDX error
             throw new XmlException("Cannot create WS serialization context for " + ns);
 
         return new WsSerializationContext
@@ -31,21 +27,6 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
     protected override string[] SupportedEntities => [nameof(ExampleValueEntity), nameof(ExampleXmlOpenEntity), nameof(ExampleKnownChildEntity)];
 
     #region ExampleValueEntity
-
-    ExampleValueEntity IProtocolSerializer<ExampleValueEntity>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-        => ReadExampleValueEntity(reader, serializer, CreateContext(reader));
-
-    ExampleValueEntity IProtocolSerializer<ExampleValueEntity>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-        => ReadExampleValueEntity(reader, serializer, context);
-
-    bool IProtocolSerializer<ExampleValueEntity>.TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out ExampleValueEntity entity)
-        => TryReadExampleValueEntity(reader, serializer, CreateContext(reader), out entity);
-
-    bool IProtocolSerializer<ExampleValueEntity>.TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleValueEntity entity)
-        => TryReadExampleValueEntity(reader, serializer, context, out entity);
-
-    void IProtocolSerializer<ExampleValueEntity>.WriteEntity(XmlDictionaryWriter writer, ExampleValueEntity entity, WsSerializer serializer, WsSerializationContext context)
-        => WriteExampleValueEntity(writer, entity, serializer, context);
 
     // Extension point for reading entity. Naming convention: TryRead<EntityName>(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleEntity exampleEntity)
     protected virtual bool TryReadExampleValueEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleValueEntity entity)
@@ -73,19 +54,20 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
 
         // Write entity. Perform null checks if necessary
         writer.WriteStartElement(context.Security.DefaultPrefix, nameof(ExampleValueEntity), context.Security.Namespace);
-        writer.WriteAttributeString("Id", context.SecurityUtility.Namespace, entity.Id);
-        writer.WriteValue(entity.Value);
+        if (entity.Id != null)
+            writer.WriteAttributeString(context.SecurityUtility.DefaultPrefix, "Id", context.SecurityUtility.Namespace, entity.Id);
+        if (entity.Value != null)
+            writer.WriteString(entity.Value);
         writer.WriteEndElement();
     }
 
     // Extension point for creating the entity. This is used if there exists an entity that uses our entity class as it's base class
     protected virtual ExampleValueEntity CreateExampleValueEntity(WsSerializationContext context, XmlAttributeDescriptor[] attributes)
     {
-        var entity = new ExampleValueEntity
-        {
-            // Use correct attribute name and namespace
-            Id = XmlAttributeDescriptor.GetAttribute(attributes, "Id", context.SecurityUtility.Namespace),
-        };
+        var entity = new ExampleValueEntity();
+        foreach (var attribute in attributes)
+            if (attribute.LocalName == "Id" && attribute.NamespaceUri == context.SecurityUtility.Namespace)
+                entity.Id = attribute.Value;
         return entity;
     }
 
@@ -106,21 +88,6 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
     #endregion ExampleValueEntity
 
     #region ExampleXmlOpenEntity
-
-    ExampleXmlOpenEntity IProtocolSerializer<ExampleXmlOpenEntity>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-        => ReadExampleXmlOpenEntity(reader, serializer, context);
-
-    bool IProtocolSerializer<ExampleXmlOpenEntity>.TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out ExampleXmlOpenEntity entity)
-        => TryReadExampleXmlOpenEntity(reader, serializer, CreateContext(reader), out entity);
-
-    bool IProtocolSerializer<ExampleXmlOpenEntity>.TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleXmlOpenEntity entity)
-        => TryReadExampleXmlOpenEntity(reader, serializer, context, out entity);
-
-    void IProtocolSerializer<ExampleXmlOpenEntity>.WriteEntity(XmlDictionaryWriter writer, ExampleXmlOpenEntity entity, WsSerializer serializer, WsSerializationContext context)
-        => WriteExampleXmlOpenEntity(writer, entity, serializer, context);
-
-    ExampleXmlOpenEntity IProtocolSerializer<ExampleXmlOpenEntity>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-        => ReadExampleXmlOpenEntity(reader, serializer, CreateContext(reader));
 
     // Extension point for reading entity. Naming convention: TryRead<EntityName>(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleEntity exampleEntity)
     protected virtual bool TryReadExampleXmlOpenEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleXmlOpenEntity entity)
@@ -148,13 +115,13 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
 
         // Write entity. Perform null checks if necessary
         writer.WriteStartElement(context.Security.DefaultPrefix, nameof(ExampleXmlOpenEntity), context.Security.Namespace);
-        writer.WriteAttributeString("Id", context.SecurityUtility.Namespace);
+        if (entity.Id != null)
+            writer.WriteAttributeString(context.SecurityUtility.DefaultPrefix, "Id", context.SecurityUtility.Namespace, entity.Id);
         // Since this is an XmlOpenItem, write attributes that aren't strictly in the contract
         WriteXmlOpenItemAttributes(writer, context, entity);
         // Directly call known entity writer
-        WriteExampleKnownChildEntity(writer, entity.Known, serializer, context);
-        // Use the WsSerializer for unknown entities to offload the writing to a separate protocol serializer
-        serializer.WriteEntity(writer, entity.Unknown, context);
+        if (entity.Known != null)
+            WriteExampleKnownChildEntity(writer, entity.Known, serializer, context);
         // Write the child nodes that aren't strictly part of the contract
         WriteXmlOpenItemElements(writer, context, entity);
         writer.WriteEndElement();
@@ -171,17 +138,17 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
                 entity.Id = attribute.Value;
             else
                 entity.AdditionalXmlAttributes.Add(attribute);
-        };
+        }
         return entity;
     }
 
     protected virtual void ReadExampleXmlOpenEntityChildNode(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, ExampleXmlOpenEntity entity)
     {
-        // Create an if statement that trys to read each expected child
+        // Try each expected child before treating the element as extension XML.
         // If the child element type is known to the current serializer, use the Try method directly
         if (TryReadExampleKnownChildEntity(reader, serializer, context, out var known))
             entity.Known = known;
-        // Since ExampleXmlOpenEntity is an XmlOpenItem, then we default to reading the raw xml elements
+        // Unrecognized XML remains open content and is written by WriteXmlOpenItemElements.
         else
             ReadAdditionalXmlElement(reader, entity);
     }
@@ -189,30 +156,15 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
     private ExampleXmlOpenEntity ReadExampleXmlOpenEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
     {
         // Asserts reader location. Use constant from WsStar project for element name
-        AssertReader(reader, nameof(ExampleValueEntity), context);
-        _ = TryReadExampleXmlOpenEntity(reader, serializer, context, out var exampleKnownChildEntity);
-        return exampleKnownChildEntity;
+        AssertReader(reader, nameof(ExampleXmlOpenEntity), context);
+        _ = TryReadExampleXmlOpenEntity(reader, serializer, context, out var entity);
+        return entity;
     }
 
 
     #endregion ExampleXmlOpenEntity
 
     #region ExampleKnownChildEntity
-
-    ExampleKnownChildEntity IProtocolSerializer<ExampleKnownChildEntity>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-        => ReadExampleKnownChildEntity(reader, serializer, context);
-
-    bool IProtocolSerializer<ExampleKnownChildEntity>.TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out ExampleKnownChildEntity entity)
-        => TryReadExampleKnownChildEntity(reader, serializer, CreateContext(reader), out entity);
-
-    bool IProtocolSerializer<ExampleKnownChildEntity>.TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleKnownChildEntity entity)
-        => TryReadExampleKnownChildEntity(reader, serializer, context, out entity);
-
-    void IProtocolSerializer<ExampleKnownChildEntity>.WriteEntity(XmlDictionaryWriter writer, ExampleKnownChildEntity entity, WsSerializer serializer, WsSerializationContext context)
-        => WriteExampleKnownChildEntity(writer, entity, serializer, context);
-
-    ExampleKnownChildEntity IProtocolSerializer<ExampleKnownChildEntity>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-        => ReadExampleKnownChildEntity(reader, serializer, CreateContext(reader));
 
     // Extension point for reading entity. Naming convention: TryRead<EntityName>(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleEntity exampleEntity)
     protected virtual bool TryReadExampleKnownChildEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out ExampleKnownChildEntity entity)
@@ -241,7 +193,8 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
         // Write entity. Perform null checks if necessary
         writer.WriteStartElement(context.Security.DefaultPrefix, nameof(ExampleKnownChildEntity), context.Security.Namespace);
         // Directly call known entity writer
-        WriteExampleValueEntity(writer, entity.Value, serializer, context);
+        if (entity.Value != null)
+            WriteExampleValueEntity(writer, entity.Value, serializer, context);
         writer.WriteEndElement();
     }
 
@@ -254,7 +207,7 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
 
     protected virtual void ReadExampleKnownChildEntityChildNode(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, ExampleKnownChildEntity entity)
     {
-        // Create an if statement that trys to read each expected child
+        // Try each expected child before skipping unknown elements.
         // If the child element type is known to the current serializer, use the Try method directly
         if (TryReadExampleValueEntity(reader, serializer, context, out var value))
             entity.Value = value;
@@ -266,9 +219,9 @@ public class WsSecurityExampleSerializer : ProtocolSerializer,
     private ExampleKnownChildEntity ReadExampleKnownChildEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
     {
         // Asserts reader location. Use constant from WsStar project for element name
-        AssertReader(reader, nameof(ExampleValueEntity), context);
-        _ = TryReadExampleKnownChildEntity(reader, serializer, context, out var exampleKnownChildEntity);
-        return exampleKnownChildEntity;
+        AssertReader(reader, nameof(ExampleKnownChildEntity), context);
+        _ = TryReadExampleKnownChildEntity(reader, serializer, context, out var entity);
+        return entity;
     }
 
     #endregion ExampleKnownChildEntity
@@ -285,15 +238,9 @@ public class ExampleXmlOpenEntity : XmlOpenItem
 {
     public string Id { get; set; }
     public ExampleKnownChildEntity Known { get; set; }
-    public ExampleUnknownChildEntity Unknown { get; set; }
 }
 
 public class ExampleKnownChildEntity
 {
     public ExampleValueEntity Value { get; set; }
-}
-
-public class ExampleUnknownChildEntity
-{
-
 }

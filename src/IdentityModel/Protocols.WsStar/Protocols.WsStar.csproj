@@ -9,6 +9,8 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Remove="WsSecurityExampleSerializer.cs" />
+        <Compile Remove="WsSecurityExampleSerializer.ProtocolSerializers.cs" />
         <Content Include="WsSecurityExampleSerializer.cs" Pack="false" CopyToOutputDirectory="Never" />
+        <Content Include="WsSecurityExampleSerializer.ProtocolSerializers.cs" Pack="false" CopyToOutputDirectory="Never" />
     </ItemGroup>
 </Project>
