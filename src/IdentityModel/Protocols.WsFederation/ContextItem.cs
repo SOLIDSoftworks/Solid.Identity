@@ -14,7 +14,7 @@ namespace Solid.IdentityModel.Protocols.WsFed
         private string _scope;
         private string _value;
 
-        internal ContextItem() { }
+        public ContextItem() { }
 
         public ContextItem(string name)
         {

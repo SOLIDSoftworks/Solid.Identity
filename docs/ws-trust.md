@@ -8,6 +8,11 @@ explicit `IProtocolSerializer<T>` entry points and protected virtual per-entity
 read, factory, child, and write hooks. Compose the two in a `WsSerializer` so
 the Security header delegates its Timestamp child to the Utility serializer.
 
+`WsFederationSerializer` handles WS-Federation 1.2 authorization elements
+`AdditionalContext`, `ContextItem`, and `ClaimType` through the same aggregate
+and per-entity extension hooks. Its existing direct read and static write
+methods remain for WS-Trust callers until those call sites use `WsSerializer`.
+
 `WsPolicySerializer` supports `AppliesTo` and `PolicyReference` through
 `IProtocolSerializer<T>` for WS-Policy 1.2 and 1.5. Compose it with
 `WsAddressingSerializer` in a `WsSerializer` to read and write an

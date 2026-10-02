@@ -40,7 +40,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust
         private static WsSerializationContext ReferenceContext(WsSerializationContext context)
             => new WsSerializationContext(context.Trust) { Security = WsSecurityConstants.WsSecurity10 };
 
-        private readonly WsFedSerializer _wsFedSerializer = new WsFedSerializer();
+        private readonly WsFederationSerializer _wsFedSerializer = new WsFederationSerializer();
         private readonly WsPolicySerializer _wsPolicySerializer = new WsPolicySerializer();
 
         internal const string GeneratedDateTimeFormat = "yyyy-MM-ddTHH:mm:ss.fffffZ";
@@ -1317,7 +1317,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust
                     writer.WriteAttributeString(WsTrustAttributes.Dialect, claims.Dialect);
 
                 foreach (ClaimType claimType in claims.ClaimTypes)
-                    WsFedSerializer.WriteClaimType(writer, serializationContext, claimType);
+                    WsFederationSerializer.WriteClaimType(writer, serializationContext, claimType);
 
                 writer.WriteEndElement();
             }
@@ -1617,7 +1617,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust
                     WriteOnBehalfOf(writer, serializationContext, trustRequest.OnBehalfOf);
 
                 if (trustRequest.AdditionalContext != null)
-                    WsFedSerializer.WriteAdditionalContext(writer, serializationContext, trustRequest.AdditionalContext);
+                    WsFederationSerializer.WriteAdditionalContext(writer, serializationContext, trustRequest.AdditionalContext);
 
                 if (trustRequest.Claims != null)
                     WriteClaims(writer, serializationContext, trustRequest.Claims);

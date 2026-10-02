@@ -23,12 +23,12 @@ public class WsFederationSerializerTests
         expected.Items.Add(new ContextItem("urn:claim", "test-value", "urn:scope"));
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            WsFedSerializer.WriteAdditionalContext(writer, Context, expected);
+            WsFederationSerializer.WriteAdditionalContext(writer, Context, expected);
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
-        var actual = new WsFedSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace);
+        var actual = new WsFederationSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace);
         var item = Assert.Single(actual.Items);
         Assert.Equal("urn:claim", item.Name);
         Assert.Equal("urn:scope", item.Scope);
@@ -40,12 +40,12 @@ public class WsFederationSerializerTests
     {
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            WsFedSerializer.WriteClaimType(writer, Context, new ClaimType { Uri = "urn:claim", IsOptional = true, Value = "value" });
+            WsFederationSerializer.WriteClaimType(writer, Context, new ClaimType { Uri = "urn:claim", IsOptional = true, Value = "value" });
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
-        var actual = new WsFedSerializer().ReadClaimType(reader, Context.Federation.Authorization.Namespace);
+        var actual = new WsFederationSerializer().ReadClaimType(reader, Context.Federation.Authorization.Namespace);
         Assert.Equal("urn:claim", actual.Uri);
         Assert.True(actual.IsOptional);
         Assert.Equal("value", actual.Value);
@@ -56,12 +56,12 @@ public class WsFederationSerializerTests
     {
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            WsFedSerializer.WriteClaimType(writer, Context, new ClaimType { Uri = "urn:optional", IsOptional = false });
+            WsFederationSerializer.WriteClaimType(writer, Context, new ClaimType { Uri = "urn:optional", IsOptional = false });
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
-        var actual = new WsFedSerializer().ReadClaimType(reader, Context.Federation.Authorization.Namespace);
+        var actual = new WsFederationSerializer().ReadClaimType(reader, Context.Federation.Authorization.Namespace);
         Assert.Equal("urn:optional", actual.Uri);
         Assert.False(actual.IsOptional);
         Assert.Null(actual.Value);
@@ -74,12 +74,12 @@ public class WsFederationSerializerTests
         expected.Items.Add(new ContextItem("urn:claim", "value"));
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            WsFedSerializer.WriteAdditionalContext(writer, Context, expected);
+            WsFederationSerializer.WriteAdditionalContext(writer, Context, expected);
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
-        var item = Assert.Single(new WsFedSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace).Items);
+        var item = Assert.Single(new WsFederationSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace).Items);
         Assert.Equal("urn:claim", item.Name);
         Assert.Equal("value", item.Value);
         Assert.Null(item.Scope);
@@ -92,12 +92,12 @@ public class WsFederationSerializerTests
         expected.Items.Add(new ContextItem("urn:claim"));
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            WsFedSerializer.WriteAdditionalContext(writer, Context, expected);
+            WsFederationSerializer.WriteAdditionalContext(writer, Context, expected);
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
-        var item = Assert.Single(new WsFedSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace).Items);
+        var item = Assert.Single(new WsFederationSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace).Items);
         Assert.Equal("urn:claim", item.Name);
         Assert.Null(item.Value);
     }
@@ -109,13 +109,13 @@ public class WsFederationSerializerTests
         using var reader = XmlDictionaryReader.CreateTextReader(Encoding.UTF8.GetBytes(xml), XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
         Assert.Throws<Microsoft.IdentityModel.Xml.XmlReadException>(() =>
-            new WsFedSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace));
+            new WsFederationSerializer().ReadAdditionalContext(reader, Context.Federation.Authorization.Namespace));
     }
 
     [Fact]
     public void FederationAssemblyDoesNotDependOnTrust()
     {
-        Assert.DoesNotContain(typeof(WsFedSerializer).Assembly.GetReferencedAssemblies(),
+        Assert.DoesNotContain(typeof(WsFederationSerializer).Assembly.GetReferencedAssemblies(),
             assembly => assembly.Name == "Solid.IdentityModel.Protocols.WsTrust");
     }
 
