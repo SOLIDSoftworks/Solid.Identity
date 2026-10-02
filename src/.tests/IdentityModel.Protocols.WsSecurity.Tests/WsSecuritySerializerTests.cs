@@ -71,7 +71,9 @@ public class WsSecuritySerializerTests : IClassFixture<WsSecuritySerializerTestF
     {
         const string xml = "<wsse:KeyIdentifier xmlns:wsse=\"urn:unknown\" />";
         using var reader = XmlDictionaryReader.CreateTextReader(Encoding.UTF8.GetBytes(xml), XmlDictionaryReaderQuotas.Max);
-        Assert.False(((IProtocolSerializer<KeyIdentifier>)new WsSecuritySerializer()).TryReadEntity(reader, _fixture.Serializer, out _));
+        reader.MoveToContent();
+        var context = new WsSerializationContext { Security = WsSecurityConstants.WsSecurity10, SecurityUtility = WsSecurityUtilityConstants.SecurityUtility10 };
+        Assert.False(_fixture.Serializer.TryReadEntity<KeyIdentifier>(reader, context, out _));
         Assert.Equal("KeyIdentifier", reader.LocalName);
     }
 
@@ -80,7 +82,9 @@ public class WsSecuritySerializerTests : IClassFixture<WsSecuritySerializerTestF
     {
         const string xml = "<wsu:Timestamp xmlns:wsu=\"urn:unknown\" />";
         using var reader = XmlDictionaryReader.CreateTextReader(Encoding.UTF8.GetBytes(xml), XmlDictionaryReaderQuotas.Max);
-        Assert.False(((IProtocolSerializer<Timestamp>)new WsSecurityUtilitySerializer()).TryReadEntity(reader, _fixture.Serializer, out _));
+        reader.MoveToContent();
+        var context = new WsSerializationContext { SecurityUtility = WsSecurityUtilityConstants.SecurityUtility10 };
+        Assert.False(_fixture.Serializer.TryReadEntity<Timestamp>(reader, context, out _));
         Assert.Equal("Timestamp", reader.LocalName);
     }
 

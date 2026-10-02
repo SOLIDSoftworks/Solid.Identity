@@ -1,6 +1,5 @@
 using System;
 using System.Xml;
-using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Xml;
 using XmlException = Microsoft.IdentityModel.Xml.XmlException;
 
@@ -13,54 +12,10 @@ namespace Solid.IdentityModel.Protocols.WsSecurity
     /// see: https://www.oasis-open.org/committees/download.php/16790/wss-v1.1-spec-os-SOAPMessageSecurity.pdf (1.1)
     /// see: http://docs.oasis-open.org/wss-m/wss/v1.1.1/os/wss-SOAPMessageSecurity-v1.1.1-os.html (1.1.1)
     /// </summary>
-    public class WsSecuritySerializer : ProtocolSerializer, 
-        IProtocolSerializer<SecurityTokenReference>, 
-        IProtocolSerializer<SecurityHeader>,
-        IProtocolSerializer<KeyIdentifier>
+    public partial class WsSecuritySerializer : ProtocolSerializer
     {
         protected override string[] SupportedEntities => [WsSecurityElements.SecurityTokenReference, WsSecurityElements.Security, WsSecurityElements.KeyIdentifier];
 
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out KeyIdentifier entity)
-        {
-            if (!CanRead(reader, WsSecurityElements.KeyIdentifier))
-                return Out.False(out entity);
-            return TryReadKeyIdentifier(reader, serializer, CreateContext(reader), out entity);
-        }
-
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context,
-            out KeyIdentifier entity)
-            => TryReadKeyIdentifier(reader, serializer, context, out entity);
-
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out SecurityHeader entity)
-        {
-            if (!CanRead(reader, WsSecurityElements.Security))
-                return Out.False(out entity);
-            return TryReadSecurityHeader(reader, serializer, CreateContext(reader), out entity);
-        }
-
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context,
-            out SecurityHeader entity)
-            => TryReadSecurityHeader(reader, serializer, context, out entity);
-
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out SecurityTokenReference entity)
-        {
-            if (!CanRead(reader, WsSecurityElements.SecurityTokenReference))
-                return Out.False(out entity);
-            return TryReadSecurityTokenReference(reader, serializer, CreateContext(reader), out entity);
-        }
-
-        private static bool CanRead(XmlDictionaryReader reader, string element)
-        {
-            if (reader == null)
-                throw LogHelper.LogArgumentNullException(nameof(reader));
-            reader.MoveToContent();
-            return reader.LocalName == element && WsSecurityConstants.KnownNamespaces.ContainsKey(reader.NamespaceURI);
-        }
-
-        public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context,
-            out SecurityTokenReference entity)
-            => TryReadSecurityTokenReference(reader, serializer, context, out entity);
-        
         protected virtual bool TryReadSecurityTokenReference(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out SecurityTokenReference reference)
         {
             if(reader.LocalName != WsSecurityElements.SecurityTokenReference || reader.NamespaceURI != context.Security.Namespace)
@@ -188,12 +143,6 @@ namespace Solid.IdentityModel.Protocols.WsSecurity
             };
         }
 
-        KeyIdentifier IProtocolSerializer<KeyIdentifier>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-            => ReadKeyIdentifier(reader, serializer, CreateContext(reader));
-        
-        KeyIdentifier IProtocolSerializer<KeyIdentifier>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-            => ReadKeyIdentifier(reader, serializer, context);
-
         private KeyIdentifier ReadKeyIdentifier(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
         {
             AssertReader(reader, WsSecurityElements.KeyIdentifier, context);
@@ -201,10 +150,6 @@ namespace Solid.IdentityModel.Protocols.WsSecurity
             return identifier;
         }
         
-        void IProtocolSerializer<KeyIdentifier>.WriteEntity(XmlDictionaryWriter writer, KeyIdentifier entity, WsSerializer serializer,
-            WsSerializationContext context)
-            => WriteKeyIdentifier(writer, entity, serializer, context);
-
         protected virtual void WriteKeyIdentifier(XmlDictionaryWriter writer, KeyIdentifier entity, WsSerializer serializer, WsSerializationContext context)
         {
             WsUtils.ValidateParamsForWriting(writer, context, entity, nameof(entity));
@@ -231,22 +176,12 @@ namespace Solid.IdentityModel.Protocols.WsSecurity
             writer.WriteEndElement();
         }
 
-        SecurityHeader IProtocolSerializer<SecurityHeader>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-            => ReadSecurityHeader(reader, serializer, CreateContext(reader));
-
-        SecurityHeader IProtocolSerializer<SecurityHeader>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-            => ReadSecurityHeader(reader, serializer, context);
-
         private SecurityHeader ReadSecurityHeader(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
         {
             AssertReader(reader, WsSecurityElements.Security, context);
             _ = TryReadSecurityHeader(reader, serializer, context, out var header);
             return header;
         }
-
-        void IProtocolSerializer<SecurityHeader>.WriteEntity(XmlDictionaryWriter writer, SecurityHeader entity, WsSerializer serializer,
-            WsSerializationContext context)
-            => WriteSecurityHeader(writer, entity, serializer, context);
 
         protected virtual void WriteSecurityHeader(XmlDictionaryWriter writer, SecurityHeader entity, WsSerializer serializer, WsSerializationContext context)
         {
@@ -259,21 +194,12 @@ namespace Solid.IdentityModel.Protocols.WsSecurity
             writer.WriteEndElement();
         }
 
-        SecurityTokenReference IProtocolSerializer<SecurityTokenReference>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-            => ReadSecurityTokenReference(reader, serializer, CreateContext(reader));
-
-        SecurityTokenReference IProtocolSerializer<SecurityTokenReference>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-            => ReadSecurityTokenReference(reader, serializer, context);
-
         private SecurityTokenReference ReadSecurityTokenReference(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
         {
             AssertReader(reader, WsSecurityElements.SecurityTokenReference, context);
             _ = TryReadSecurityTokenReference(reader, serializer, context, out var reference);
             return reference;
         }
-
-        void IProtocolSerializer<SecurityTokenReference>.WriteEntity(XmlDictionaryWriter writer, SecurityTokenReference entity, WsSerializer serializer, WsSerializationContext context)
-            => WriteSecurityTokenReference(writer, entity, serializer, context);
 
         protected virtual void WriteSecurityTokenReference(XmlDictionaryWriter writer, SecurityTokenReference entity, WsSerializer serializer, WsSerializationContext context)
         {

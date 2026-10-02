@@ -2,6 +2,12 @@
 
 ## RST/RSTR wire coverage
 
+`WsSecuritySerializer` handles `SecurityHeader`, `SecurityTokenReference`, and
+`KeyIdentifier`; `WsSecurityUtilitySerializer` handles `Timestamp`. Both use
+explicit `IProtocolSerializer<T>` entry points and protected virtual per-entity
+read, factory, child, and write hooks. Compose the two in a `WsSerializer` so
+the Security header delegates its Timestamp child to the Utility serializer.
+
 `WsPolicySerializer` supports `AppliesTo` and `PolicyReference` through
 `IProtocolSerializer<T>` for WS-Policy 1.2 and 1.5. Compose it with
 `WsAddressingSerializer` in a `WsSerializer` to read and write an

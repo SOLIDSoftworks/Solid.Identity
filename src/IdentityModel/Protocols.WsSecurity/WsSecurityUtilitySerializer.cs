@@ -5,18 +5,12 @@ using XmlException = System.Xml.XmlException;
 
 namespace Solid.IdentityModel.Protocols.WsSecurity;
 
-public class WsSecurityUtilitySerializer : ProtocolSerializer, IProtocolSerializer<Timestamp>
+public partial class WsSecurityUtilitySerializer : ProtocolSerializer
 {
     protected override WsProtocolConstants GetProtocolConstants(WsSerializationContext context)
         => context.SecurityUtility;
 
     protected override string[] SupportedEntities => [WsSecurityUtilityElements.Timestamp];
-
-    Timestamp IProtocolSerializer<Timestamp>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer)
-        => ReadTimestamp(reader, serializer, CreateContext(reader));
-
-    Timestamp IProtocolSerializer<Timestamp>.ReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
-        => ReadTimestamp(reader, serializer, context);
 
     private Timestamp ReadTimestamp(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
     {
@@ -24,23 +18,6 @@ public class WsSecurityUtilitySerializer : ProtocolSerializer, IProtocolSerializ
         _ = TryReadTimestamp(reader, serializer, context, out var timestamp);
         return timestamp;
     }
-
-    public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, out Timestamp entity)
-    {
-        if (reader == null)
-            throw new ArgumentNullException(nameof(reader));
-        reader.MoveToContent();
-        if (reader.LocalName != WsSecurityUtilityElements.Timestamp || !WsSecurityUtilityConstants.KnownNamespaces.ContainsKey(reader.NamespaceURI))
-            return Out.False(out entity);
-        return TryReadTimestamp(reader, serializer, CreateContext(reader), out entity);
-    }
-
-    public bool TryReadEntity(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context,
-        out Timestamp entity)
-        => TryReadTimestamp(reader, serializer, context, out entity);
-
-    void IProtocolSerializer<Timestamp>.WriteEntity(XmlDictionaryWriter writer, Timestamp entity, WsSerializer serializer, WsSerializationContext context)
-        => WriteTimestamp(writer, entity, serializer, context);
 
     protected virtual void WriteTimestamp(XmlDictionaryWriter writer, Timestamp entity, WsSerializer serializer, WsSerializationContext context)
     {
