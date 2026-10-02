@@ -24,6 +24,12 @@ namespace Solid.IdentityModel.Protocols.WsTrust
             ClaimTypes = claimTypes ?? throw LogHelper.LogArgumentNullException(nameof(claimTypes));
         }
 
+        /// <summary>Creates an empty claims container for serializer factories.</summary>
+        public Claims()
+        {
+            ClaimTypes = new List<ClaimType>();
+        }
+
         /// <summary>
         /// Gets the list of <see cref="ClaimType"/>.
         /// </summary>
@@ -32,6 +38,6 @@ namespace Solid.IdentityModel.Protocols.WsTrust
         /// <summary>
         /// Gets the dialect of these claims.
         /// </summary>
-        public string Dialect { get; }
+        public string Dialect { get; set; }
     }
 }

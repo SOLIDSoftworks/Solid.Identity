@@ -24,7 +24,7 @@ public class WsTrustResponseWireTests
 
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            serializer.WriteRequestSecurityTokenResponse(writer, version, response);
+            WsTrustSerializerComposition.Create(serializer).WriteEntity(writer, response, context);
 
         stream.Position = 0;
         var xml = XDocument.Load(stream);
@@ -32,7 +32,7 @@ public class WsTrustResponseWireTests
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
-        var result = serializer.ReadRequestSecurityTokenResponse(reader, context);
+        var result = WsTrustSerializerComposition.Create(serializer).ReadEntity<RequestSecurityTokenResponse>(reader, context);
         Assert.Equal("AQIDBA==", result.Authenticator?.CombinedHash?.Value);
     }
 
@@ -55,7 +55,7 @@ public class WsTrustResponseWireTests
 
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            serializer.WriteRequestedSecurityToken(writer, context, token);
+            WsTrustSerializerComposition.Create(serializer).WriteEntity(writer, token, context);
 
         stream.Position = 0;
         var xml = XDocument.Load(stream);
@@ -65,7 +65,7 @@ public class WsTrustResponseWireTests
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
-        var result = WsTrustSerializer.ReadRequestedSecurityToken(reader, context);
+        var result = WsTrustSerializerComposition.Create(serializer).ReadEntity<RequestedSecurityToken>(reader, context);
         Assert.Equal("token-id", result.SecurityContextToken?.Id);
         Assert.Equal("urn:test:context", result.SecurityContextToken?.Identifier?.Value);
     }

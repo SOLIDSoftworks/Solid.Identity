@@ -2,6 +2,17 @@
 
 ## RST/RSTR wire coverage
 
+The WS-Trust envelope and supported child entities are dispatched by `WsSerializer`.
+Compose `WsTrustSerializer` with Addressing, Policy, Federation, Security,
+SecurityUtility and SecureConversation serializers to read/write RSTs, RSTRs,
+and RSTR collections. Nested `AppliesTo`, claims, security references and
+security-context tokens use the configured protocol implementations. Hosting
+registers these seven protocol serializers as transient services; use the
+`WsTrustBuilder.AddWsAddressingSerializer<T>()`, `AddWsPolicySerializer<T>()`,
+`AddWsFederationSerializer<T>()`, `AddWsSecuritySerializer<T>()`,
+`AddWsSecurityUtilitySerializer<T>()`, `AddWsSecureConversationSerializer<T>()`,
+or `AddWsTrustSerializer<T>()` methods to replace an implementation.
+
 `WsSecuritySerializer` handles `SecurityHeader`, `SecurityTokenReference`, and
 `KeyIdentifier`; `WsSecurityUtilitySerializer` handles `Timestamp`. Both use
 explicit `IProtocolSerializer<T>` entry points and protected virtual per-entity
@@ -10,8 +21,8 @@ the Security header delegates its Timestamp child to the Utility serializer.
 
 `WsFederationSerializer` handles WS-Federation 1.2 authorization elements
 `AdditionalContext`, `ContextItem`, and `ClaimType` through the same aggregate
-and per-entity extension hooks. Its existing direct read and static write
-methods remain for WS-Trust callers until those call sites use `WsSerializer`.
+and per-entity extension hooks. WS-Trust delegates nested federation elements
+to the composed serializer.
 
 `WsPolicySerializer` supports `AppliesTo` and `PolicyReference` through
 `IProtocolSerializer<T>` for WS-Policy 1.2 and 1.5. Compose it with
@@ -19,8 +30,9 @@ methods remain for WS-Trust callers until those call sites use `WsSerializer`.
 `AppliesTo` containing an endpoint reference. Derived policy serializers can
 override the protected `TryRead`, `Create`, child-read, and `Write` methods for
 these entities; `WsSerializer` passes nested addressing to the configured
-Addressing serializer. The existing direct Policy methods remain available to
-WS-Trust until its aggregate call sites are converted.
+Addressing serializer. WS-Trust delegates `AppliesTo` and `PolicyReference` to
+the composed Policy serializer; WS-Policy and WS-SecurityPolicy use separate
+namespaces and constants.
 
 `WsTrustSerializer` reads and writes the following parameters in WS-Trust February 2005 and 1.3. SOAP contract availability depends on the registered binding.
 

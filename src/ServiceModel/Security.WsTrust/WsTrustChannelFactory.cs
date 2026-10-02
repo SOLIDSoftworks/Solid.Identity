@@ -1,5 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using Solid.IdentityModel.Protocols.WsTrust;
+using Solid.IdentityModel.Protocols;
+using Solid.IdentityModel.Protocols.WsAddressing;
+using Solid.IdentityModel.Protocols.WsFed;
+using Solid.IdentityModel.Protocols.WsPolicy;
+using Solid.IdentityModel.Protocols.WsSecurity;
+using Solid.IdentityModel.Protocols.WsSecureConversation;
 using System;
 using System.Collections.Generic;
 using System.ServiceModel;
@@ -42,7 +48,10 @@ namespace Solid.ServiceModel.Security
             serializer.SecurityTokenHandlers.Clear();
             foreach (var handler in GetSupportedSecurityTokenHandlers())
                 serializer.SecurityTokenHandlers.Add(handler);
-            return new WsTrustChannel(TrustVersion, channel, serializer);
+            return new WsTrustChannel(TrustVersion, channel, new WsSerializer([
+                serializer, new WsAddressingSerializer(), new WsPolicySerializer(), new WsFederationSerializer(),
+                new WsSecuritySerializer(), new WsSecurityUtilitySerializer(), new WsSecureConversationSerializer()
+            ]));
         }
     }
 }

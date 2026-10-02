@@ -30,7 +30,7 @@ public class WsTrustResponseModeTests
         Assert.Equal(version.Actions.IssueResponse, response.Headers.Action);
         using var reader = response.GetReaderAtBodyContents();
         Assert.Equal(WsTrustElements.RequestSecurityTokenResponseCollection, reader.LocalName);
-        Assert.Equal(2, new WsTrustSerializer().ReadResponse(reader).RequestSecurityTokenResponseCollection.Count);
+        Assert.Equal(2, services.GetRequiredService<Solid.IdentityModel.Protocols.WsSerializer>().ReadEntity<WsTrustResponse>(reader).RequestSecurityTokenResponseCollection.Count);
     }
 
     private sealed class ResponseModeService : WsTrustService

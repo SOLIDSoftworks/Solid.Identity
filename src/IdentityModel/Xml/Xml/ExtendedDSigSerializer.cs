@@ -230,7 +230,7 @@ namespace Solid.IdentityModel.Xml
                     version = WsTrustConstants.Trust14;
                 else
                     version = WsTrustConstants.Trust13; // default to Trust 1.3
-                WsTrustSerializer.WriteBinarySecret(xmlDictionaryWriter, new WsSerializationContext(version), binarySecret);
+                new WsSerializer([new WsTrustSerializer()]).WriteEntity(xmlDictionaryWriter, binarySecret, new WsSerializationContext(version));
                 writer.WriteEndElement();
                 return;
             }

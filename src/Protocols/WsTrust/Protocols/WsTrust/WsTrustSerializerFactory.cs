@@ -4,55 +4,50 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Solid.IdentityModel.Protocols;
+using Microsoft.Extensions.DependencyInjection;
+using System.Linq;
 
 namespace Solid.Identity.Protocols.WsTrust
 {
     public class WsTrustSerializerFactory
     {
-        public WsTrustSerializerFactory(SecurityTokenHandlerProvider provider)
+        private readonly IServiceProvider _services;
+
+        public WsTrustSerializerFactory(SecurityTokenHandlerProvider provider, IServiceProvider services)
         {
             SecurityTokenHandlerProvider = provider;
+            _services = services;
         }
 
         protected SecurityTokenHandlerProvider SecurityTokenHandlerProvider { get; }
 
-        public WsTrustSerializer Create()
+        public WsSerializer Create()
         {
-            var options = WsTrustContractOptions.Current.Value;
-            var serializer = new CustomWsTrustSerializer(options);
+            var serializer = _services.GetRequiredService<WsTrustSerializer>();
             serializer.SecurityTokenHandlers.Clear();
             var handlers = SecurityTokenHandlerProvider.GetAllSecurityTokenHandlers();
             foreach (var handler in handlers)
                 serializer.SecurityTokenHandlers.Add(handler);
-            return serializer;
+            return new WsSerializer(_services.GetServices<ProtocolSerializer>()
+                .Where(protocol => protocol is not WsTrustSerializer).Append(serializer));
         }
 
-        class CustomWsTrustSerializer : WsTrustSerializer
+        public WsSerializationContext CreateContext(WsTrustConstants version)
         {
-            private readonly WsTrustContractOptions _options;
-
-            public CustomWsTrustSerializer(WsTrustContractOptions options)
+            var defaults = new WsSerializationContext(version);
+            var options = WsTrustContractOptions.Current.Value;
+            if (options == null) return defaults;
+            return new WsSerializationContext(version)
             {
-                _options = options;
-            }
-
-            protected override WsSerializationContext CreateSerializationContext(WsTrustConstants version)
-            {
-                if (_options == null)
-                    return base.CreateSerializationContext(version);
-
-                var defaults = base.CreateSerializationContext(version);
-                return new WsSerializationContext(version)
-                {
-                    Trust = _options.TrustConstants ?? defaults.Trust,
-                    TrustActions = _options.TrustActions ?? defaults.TrustActions,
-                    TrustKeyTypes = _options.TrustKeyTypes ?? defaults.TrustKeyTypes,
-                    Addressing = _options.AddressingConstants ?? defaults.Addressing,
-                    Federation = _options.FedConstants ?? defaults.Federation,
-                    Security = _options.SecurityConstants ?? defaults.Security,
-                    SecurityPolicy = _options.PolicyConstants ?? defaults.SecurityPolicy
-                };
-            }
+                Trust = options.TrustConstants ?? defaults.Trust,
+                TrustActions = options.TrustActions ?? defaults.TrustActions,
+                TrustKeyTypes = options.TrustKeyTypes ?? defaults.TrustKeyTypes,
+                Addressing = options.AddressingConstants ?? defaults.Addressing,
+                Federation = options.FedConstants ?? defaults.Federation,
+                Security = options.SecurityConstants ?? defaults.Security,
+                SecurityPolicy = options.PolicyConstants ?? defaults.SecurityPolicy
+            };
         }
+
     }
 }

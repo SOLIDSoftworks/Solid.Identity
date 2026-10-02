@@ -69,7 +69,8 @@ namespace Solid.Identity.Protocols.WsTrust
             _logger.LogInformation($"Serializing response for '{context.ResponseAction}'.");
             var response = Message.CreateMessage(context.MessageVersion, context.ResponseAction, context.ResponseMessage,
                 new WsTrustResponseObjectSerializer(version, serializer,
-                    version == WsTrustConstants.Trust13 && context.ResponseAction == version.Actions.IssueResponse));
+                    version == WsTrustConstants.Trust13 && context.ResponseAction == version.Actions.IssueResponse,
+                    _serializerFactory.CreateContext(version)));
             return response;
         }
 
@@ -149,6 +150,7 @@ namespace Solid.Identity.Protocols.WsTrust
                 requestMessage = bounded.CreateMessage();
             }
             var serializer = _serializerFactory.Create();
+            var serializationContext = _serializerFactory.CreateContext(constants);
             var soapContext = _soapContextAccessor.SoapContext;
             var context = new  DispatchContext
             {
@@ -164,11 +166,11 @@ namespace Solid.Identity.Protocols.WsTrust
             using(var reader = requestMessage.GetReaderAtBodyContents())
             {
                 if (requestAction != constants.Actions.IssueResponse && reader.IsStartElement(WsTrustElements.RequestSecurityToken, constants.Namespace))
-                    context.RequestMessage = serializer.ReadRequest(reader);
+                    context.RequestMessage = serializer.ReadEntity<WsTrustRequest>(reader, serializationContext);
                 else if (requestAction == constants.Actions.IssueResponse &&
                     (reader.IsStartElement(WsTrustElements.RequestSecurityTokenResponse, constants.Namespace) ||
                      reader.IsStartElement(WsTrustElements.RequestSecurityTokenResponseCollection, constants.Namespace)))
-                    context.IncomingResponse = serializer.ReadResponse(reader);
+                    context.IncomingResponse = serializer.ReadEntity<WsTrustResponse>(reader, serializationContext);
                 else
                     throw new InvalidRequestException(ErrorMessages.ID3114);
             }

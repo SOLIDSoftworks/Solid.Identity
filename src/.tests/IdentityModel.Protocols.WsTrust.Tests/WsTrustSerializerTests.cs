@@ -30,7 +30,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.ReadBinarySecret", theoryData);
             try
             {
-                var binarySecret = WsTrustSerializer.ReadBinarySecret(theoryData.Reader, theoryData.WsSerializationContext);
+                var binarySecret = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<BinarySecret>(theoryData.Reader, theoryData.WsSerializationContext);
                 IdentityComparer.AreEqual(binarySecret, theoryData.BinarySecret, context);
             }
             catch (Exception ex)
@@ -49,7 +49,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         TestId = "SerializationContextNull"
                     },
@@ -108,7 +108,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.ReadBinaryExchange", theoryData);
             try
             {
-                var binaryExchange = WsTrustSerializer.ReadBinaryExchange(theoryData.Reader, theoryData.WsSerializationContext);
+                var binaryExchange = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<BinaryExchange>(theoryData.Reader, theoryData.WsSerializationContext);
                 IdentityComparer.AreEqual(binaryExchange, theoryData.BinaryExchange, context);
             }
             catch (Exception ex)
@@ -133,7 +133,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var reader = ReferenceXml.GetBinaryExchangeReader(version, encoding, "guid",
                 hex ? Convert.ToHexString(payload) : Convert.ToBase64String(payload));
 
-            Assert.Throws<XmlReadException>(() => WsTrustSerializer.ReadBinaryExchange(reader, new WsSerializationContext(version)));
+            Assert.Throws<XmlReadException>(() => WsTrustSerializerComposition.Create().ReadEntity<BinaryExchange>(reader, new WsSerializationContext(version)));
         }
 
         [Theory]
@@ -151,7 +151,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var reader = ReferenceXml.GetBinaryExchangeReader(version, encoding, "guid",
                 hex ? Convert.ToHexString(payload) : Convert.ToBase64String(payload));
 
-            Assert.Equal(payload, WsTrustSerializer.ReadBinaryExchange(reader, new WsSerializationContext(version)).Data);
+            Assert.Equal(payload, WsTrustSerializerComposition.Create().ReadEntity<BinaryExchange>(reader, new WsSerializationContext(version)).Data);
         }
 
         public static TheoryData<WsTrustTheoryData> ReadBinaryExchangeTestCases
@@ -162,7 +162,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         TestId = "SerializationContextNull"
                     },
@@ -239,7 +239,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
 
             try
             {
-                var claims = theoryData.WsTrustSerializer.ReadClaims(theoryData.Reader, theoryData.WsSerializationContext);
+                var claims = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<Claims>(theoryData.Reader, theoryData.WsSerializationContext);
                 theoryData.ExpectedException.ProcessNoException(context);
                 IdentityComparer.AreEqual(claims, theoryData.Claims, context);
             }
@@ -259,7 +259,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         TestId = "SerializationContextNull",
                         WsSerializationContext = null
@@ -288,7 +288,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.ReadLifetime", theoryData);
             try
             {
-                var lifetime = WsTrustSerializer.ReadLifetime(theoryData.Reader, theoryData.WsSerializationContext);
+                var lifetime = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<Lifetime>(theoryData.Reader, theoryData.WsSerializationContext);
                 IdentityComparer.AreEqual(lifetime, theoryData.Lifetime, context);
             }
             catch (Exception ex)
@@ -311,7 +311,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         TestId = "SerializationContextNull"
                     },
@@ -377,7 +377,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
 
             try
             {
-                var onBehalfOf = theoryData.WsTrustSerializer.ReadOnBehalfOf(theoryData.Reader, theoryData.WsSerializationContext);
+                var onBehalfOf = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<SecurityTokenElement>(theoryData.Reader, theoryData.WsSerializationContext);
                 theoryData.ExpectedException.ProcessNoException(context);
                 IdentityComparer.AreEqual(onBehalfOf, theoryData.OnBehalfOf, context);
             }
@@ -397,7 +397,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         Reader = ReferenceXml.GetRequestSecurityTokenReader(WsTrustConstants.Trust13, ReferenceXml.Saml2Valid),
                         TestId = "SerializationContextNull",
@@ -428,7 +428,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
 
             try
             {
-                var attachedReference = WsTrustSerializer.ReadRequestedAttachedReference(theoryData.Reader, theoryData.WsSerializationContext);
+                var attachedReference = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<SecurityTokenReference>(theoryData.Reader, theoryData.WsSerializationContext);
                 theoryData.ExpectedException.ProcessNoException(context);
                 IdentityComparer.AreEqual(attachedReference, theoryData.Reference, context);
             }
@@ -448,7 +448,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         Reader = ReferenceXml.GetRequestSecurityTokenReader(WsTrustConstants.Trust13, ReferenceXml.Saml2Valid),
                         TestId = "SerializationContextNull",
@@ -479,7 +479,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
 
             try
             {
-                var requestedSecurityToken = WsTrustSerializer.ReadRequestedSecurityToken(theoryData.Reader, theoryData.WsSerializationContext);
+                var requestedSecurityToken = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<RequestedSecurityToken>(theoryData.Reader, theoryData.WsSerializationContext);
                 theoryData.ExpectedException.ProcessNoException(context);
                 IdentityComparer.AreEqual(requestedSecurityToken, theoryData.RequestedSecurityToken, context);
             }
@@ -499,7 +499,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         TestId = "SerializationContextNull",
                         WsSerializationContext = null
@@ -529,7 +529,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
 
             try
             {
-                var unattachedReference = WsTrustSerializer.ReadRequestedUnattachedReference(theoryData.Reader, theoryData.WsSerializationContext);
+                var unattachedReference = WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).ReadEntity<SecurityTokenReference>(theoryData.Reader, theoryData.WsSerializationContext);
                 theoryData.ExpectedException.ProcessNoException(context);
                 IdentityComparer.AreEqual(unattachedReference, theoryData.Reference, context);
             }
@@ -549,7 +549,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                 {
                     new WsTrustTheoryData(ReferenceXml.RandomElementReader)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
+                        ExpectedException = ExpectedException.ArgumentNullException("context"),
                         First = true,
                         TestId = "SerializationContextNull",
                         WsSerializationContext = null
@@ -578,7 +578,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteBinarySecret", theoryData);
             try
             {
-                WsTrustSerializer.WriteBinarySecret(theoryData.Writer, theoryData.WsSerializationContext, theoryData.BinarySecret);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.BinarySecret, theoryData.WsSerializationContext);
                 //IdentityComparer.AreEqual(binarySecret, theoryData.BinarySecret, context);
             }
             catch (Exception ex)
@@ -655,7 +655,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteBinaryExchange", theoryData);
             try
             {
-                WsTrustSerializer.WriteBinaryExchange(theoryData.Writer, theoryData.WsSerializationContext, theoryData.BinaryExchange);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.BinaryExchange, theoryData.WsSerializationContext);
                 //IdentityComparer.AreEqual(binarySecret, theoryData.BinarySecret, context);
             }
             catch (Exception ex)
@@ -700,7 +700,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteClaims", theoryData);
             try
             {
-                WsTrustSerializer.WriteClaims(theoryData.Writer, theoryData.WsSerializationContext, theoryData.Claims);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.Claims, theoryData.WsSerializationContext);
                 //IdentityComparer.AreEqual(claims, theoryData.Claims, context);
             }
             catch (Exception ex)
@@ -732,7 +732,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                     },
                     new WsTrustTheoryData(new MemoryStream(), WsTrustConstants.Trust13)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("claims"),
+                        ExpectedException = ExpectedException.ArgumentNullException("entity"),
                         TestId = "ClaimsNull"
                     }
                 };
@@ -745,7 +745,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteLifetime", theoryData);
             try
             {
-                WsTrustSerializer.WriteLifetime(theoryData.Writer, theoryData.WsSerializationContext, theoryData.Lifetime);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.Lifetime, theoryData.WsSerializationContext);
                 //IdentityComparer.AreEqual(lifetime, theoryData.Lifetime, context);
             }
             catch (Exception ex)
@@ -781,7 +781,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                     },
                     new WsTrustTheoryData(new MemoryStream(), WsTrustConstants.Trust13)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("lifetime"),
+                        ExpectedException = ExpectedException.ArgumentNullException("entity"),
                         TestId = "LifetimeNull"
                     }
                 };
@@ -794,7 +794,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteOnBehalfOf", theoryData);
             try
             {
-                theoryData.WsTrustSerializer.WriteOnBehalfOf(theoryData.Writer, theoryData.WsSerializationContext, theoryData.OnBehalfOf);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.OnBehalfOf, theoryData.WsSerializationContext);
                 //IdentityComparer.AreEqual(lifetime, theoryData.Lifetime, context);
             }
             catch (Exception ex)
@@ -826,53 +826,8 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                     },
                     new WsTrustTheoryData(new MemoryStream(), WsTrustConstants.Trust13)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("onBehalfOf"),
+                        ExpectedException = ExpectedException.ArgumentNullException("entity"),
                         TestId = "OnBehalfOfNull"
-                    }
-                };
-            }
-        }
-
-        [Theory, MemberData(nameof(WriteProofEncryptionTestCases))]
-        public void WriteProofEncryption(WsTrustTheoryData theoryData)
-        {
-            var context = TestUtilities.WriteHeader($"{this}.WriteProofEncryption", theoryData);
-            try
-            {
-                WsTrustSerializer.WriteProofEncryption(theoryData.Writer, theoryData.WsSerializationContext, theoryData.ProofEncryption);
-                //IdentityComparer.AreEqual(lifetime, theoryData.Lifetime, context);
-            }
-            catch (Exception ex)
-            {
-                theoryData.ExpectedException.ProcessException(ex, context);
-            }
-
-            TestUtilities.AssertFailIfErrors(context);
-        }
-
-        public static TheoryData<WsTrustTheoryData> WriteProofEncryptionTestCases
-        {
-            get
-            {
-                return new TheoryData<WsTrustTheoryData>
-                {
-                    new WsTrustTheoryData(new MemoryStream())
-                    {
-                        ExpectedException = ExpectedException.ArgumentNullException("serializationContext"),
-                        First = true,
-                        ProofEncryption = new SecurityTokenElement(new SecurityTokenReference()),
-                        TestId = "SerializationContextNull"
-                    },
-                    new WsTrustTheoryData(WsTrustConstants.Trust13)
-                    {
-                        ExpectedException = ExpectedException.ArgumentNullException("writer"),
-                        ProofEncryption = new SecurityTokenElement(new SecurityTokenReference()),
-                        TestId = "WriterNull",
-                    },
-                    new WsTrustTheoryData(new MemoryStream(), WsTrustConstants.Trust13)
-                    {
-                        ExpectedException = ExpectedException.ArgumentNullException("proofEncryption"),
-                        TestId = "ProofEncryptionNull"
                     }
                 };
             }
@@ -884,7 +839,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteRequestedAttachedReference", theoryData);
             try
             {
-                WsTrustSerializer.WriteRequestedAttachedReference(theoryData.Writer, theoryData.WsSerializationContext, theoryData.RequestedAttachedReference);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.RequestedAttachedReference, theoryData.WsSerializationContext);
             }
             catch (Exception ex)
             {
@@ -915,7 +870,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                     },
                     new WsTrustTheoryData(new MemoryStream(), WsTrustConstants.Trust13)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("securityTokenReference"),
+                        ExpectedException = ExpectedException.ArgumentNullException("entity"),
                         TestId = "RequestedAttachedReferenceNull"
                     }
                 };
@@ -928,7 +883,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteRequestedSecurityToken", theoryData);
             try
             {
-                theoryData.WsTrustSerializer.WriteRequestedSecurityToken(theoryData.Writer, theoryData.WsSerializationContext, theoryData.RequestedSecurityToken);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.RequestedSecurityToken, theoryData.WsSerializationContext);
             }
             catch (Exception ex)
             {
@@ -959,7 +914,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                     },
                     new WsTrustTheoryData(new MemoryStream(), WsTrustConstants.Trust13)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("requestedSecurityToken"),
+                        ExpectedException = ExpectedException.ArgumentNullException("entity"),
                         TestId = "RequestedSecurityTokenNull"
                     }
                 };
@@ -972,7 +927,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
             var context = TestUtilities.WriteHeader($"{this}.WriteRequestedUnattachedReference", theoryData);
             try
             {
-                WsTrustSerializer.WriteRequestedUnattachedReference(theoryData.Writer, theoryData.WsSerializationContext, theoryData.RequestedUnattachedReference);
+                WsTrustSerializerComposition.Create(theoryData.WsTrustSerializer).WriteEntity(theoryData.Writer, theoryData.RequestedUnattachedReference, theoryData.WsSerializationContext);
             }
             catch (Exception ex)
             {
@@ -1003,7 +958,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust.Tests
                     },
                     new WsTrustTheoryData(new MemoryStream(), WsTrustConstants.Trust13)
                     {
-                        ExpectedException = ExpectedException.ArgumentNullException("securityTokenReference"),
+                        ExpectedException = ExpectedException.ArgumentNullException("entity"),
                         TestId = "RequestedUnattachedReferenceNull"
                     }
                 };

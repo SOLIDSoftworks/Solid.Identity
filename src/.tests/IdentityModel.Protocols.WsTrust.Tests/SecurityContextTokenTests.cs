@@ -25,12 +25,12 @@ public class SecurityContextTokenTests
 
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            new WsTrustSerializer().WriteRequestedSecurityToken(writer, context, requested);
+            WsTrustSerializerComposition.Create().WriteEntity(writer, requested, context);
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
-        var actual = WsTrustSerializer.ReadRequestedSecurityToken(reader, context);
+        var actual = WsTrustSerializerComposition.Create().ReadEntity<RequestedSecurityToken>(reader, context);
         Assert.Equal(requested.SecurityContextToken.Id, actual.SecurityContextToken.Id);
         Assert.Equal(requested.SecurityContextToken.Identifier.Value, actual.SecurityContextToken.Identifier.Value);
         Assert.Null(actual.TokenElement);
@@ -43,6 +43,6 @@ public class SecurityContextTokenTests
         var xml = $"<trust:RequestedSecurityToken xmlns:trust=\"{context.Trust.Namespace}\" xmlns:wsc=\"{context.SecureConversation.Namespace}\"><wsc:SecurityContextToken /></trust:RequestedSecurityToken>";
         using var reader = XmlDictionaryReader.CreateTextReader(Encoding.UTF8.GetBytes(xml), XmlDictionaryReaderQuotas.Max);
         reader.MoveToContent();
-        Assert.Throws<Microsoft.IdentityModel.Xml.XmlReadException>(() => WsTrustSerializer.ReadRequestedSecurityToken(reader, context));
+        Assert.Throws<Microsoft.IdentityModel.Xml.XmlReadException>(() => WsTrustSerializerComposition.Create().ReadEntity<RequestedSecurityToken>(reader, context));
     }
 }

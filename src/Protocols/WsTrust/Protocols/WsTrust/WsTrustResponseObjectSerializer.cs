@@ -1,4 +1,5 @@
 ﻿using Solid.IdentityModel.Protocols.WsTrust;
+using Solid.IdentityModel.Protocols;
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
@@ -9,14 +10,14 @@ namespace Solid.Identity.Protocols.WsTrust
 {
     internal class WsTrustResponseObjectSerializer : XmlObjectSerializer
     {
-        private WsTrustConstants _version;
-        private WsTrustSerializer _inner;
+        private WsSerializer _inner;
+        private readonly WsSerializationContext _context;
         private readonly bool _intermediate;
 
-        public WsTrustResponseObjectSerializer(WsTrustConstants version, WsTrustSerializer inner, bool intermediate = false)
+        public WsTrustResponseObjectSerializer(WsTrustConstants version, WsSerializer inner, bool intermediate = false, WsSerializationContext context = null)
         {
-            _version = version;
             _inner = inner;
+            _context = context ?? new WsSerializationContext(version);
             _intermediate = intermediate;
         }
         public override bool IsStartObject(XmlDictionaryReader reader) => throw new NotSupportedException();
@@ -30,17 +31,17 @@ namespace Solid.Identity.Protocols.WsTrust
         public override void WriteObjectContent(XmlDictionaryWriter writer, object graph)
         {
             var response = graph as WsTrustResponse;
-            if (graph == null)
-                throw new ArgumentException($"Cannot serialize {graph.GetType().Name} using WsTrustResponseSerializer.");
+            if (response == null)
+                throw new ArgumentException($"Cannot serialize {graph?.GetType().Name ?? "null"} using WsTrustResponseSerializer.");
 
             if (_intermediate)
             {
                 if (response.RequestSecurityTokenResponseCollection.Count != 1)
                     throw new InvalidOperationException("An intermediate response must contain exactly one RSTR.");
-                _inner.WriteRequestSecurityTokenResponse(writer, _version, response.RequestSecurityTokenResponseCollection[0]);
+                _inner.WriteEntity(writer, response.RequestSecurityTokenResponseCollection[0], _context);
             }
             else
-                _inner.WriteResponse(writer, _version, response);
+                _inner.WriteEntity(writer, response, _context);
         }
 
         public override void WriteStartObject(XmlDictionaryWriter writer, object graph)

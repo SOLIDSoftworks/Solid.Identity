@@ -23,9 +23,9 @@ namespace Solid.ServiceModel.Security
         private WsTrustConstants _constants;
         private MessageVersion _messageVersion;
         private IWsTrustContract _contract;
-        private WsTrustSerializer _serializer;
+        private WsSerializer _serializer;
 
-        public WsTrustChannel(WsTrustConstants version, IWsTrustContract contract, WsTrustSerializer serializer)
+        public WsTrustChannel(WsTrustConstants version, IWsTrustContract contract, WsSerializer serializer)
             : base(contract as IChannel)
         {
             // TODO: add null guards
@@ -88,7 +88,7 @@ namespace Solid.ServiceModel.Security
 
             var response = null as WsTrustResponse;
             using (var reader = message.GetReaderAtBodyContents())
-                response = _serializer.ReadResponse(reader);
+                response = _serializer.ReadEntity<WsTrustResponse>(reader, new WsSerializationContext(_version));
 
             foreach (var rstr in response.RequestSecurityTokenResponseCollection)
             {
@@ -124,7 +124,7 @@ namespace Solid.ServiceModel.Security
 
         private GenericXmlSecurityKeyIdentifierClause CreateKeyIdentifierClause(SecurityTokenReference reference, bool attached)
         {
-            var document = XmlHelper.CreateElement(writer => WriteSecurityTokenReference(writer, reference, attached));
+            var document = XmlHelper.CreateElement(writer => WriteSecurityTokenReference(writer, reference));
             if (document == null) return null;
             return new GenericXmlSecurityKeyIdentifierClause(reference.KeyIdentifier.Id ?? reference.KeyIdentifier.Value, document.FirstChild as XmlElement);
         }
@@ -141,13 +141,9 @@ namespace Solid.ServiceModel.Security
             throw new ArgumentException("Invalid WS-Trust version", nameof(version));
         }
 
-        private void WriteSecurityTokenReference(XmlDictionaryWriter writer, SecurityTokenReference reference, bool attached)
+        private void WriteSecurityTokenReference(XmlDictionaryWriter writer, SecurityTokenReference reference)
         {
-            var context = new WsSerializationContext(_version);
-            if (attached)
-                WsTrustSerializer.WriteRequestedAttachedReference(writer, context, reference);
-            else
-                WsTrustSerializer.WriteRequestedUnattachedReference(writer, context, reference);
+            _serializer.WriteEntity(writer, reference, new WsSerializationContext(_version) { Security = WsSecurityConstants.WsSecurity10 });
         }
     }
 }

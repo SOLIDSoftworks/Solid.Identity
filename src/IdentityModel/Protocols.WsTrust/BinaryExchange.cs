@@ -14,7 +14,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust
         private string _encodingType;
         private string _valueType;
 
-        internal BinaryExchange()
+        public BinaryExchange()
         {
         }
         

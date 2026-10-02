@@ -5,6 +5,11 @@ using System.Threading.Tasks;
 using System.Xml;
 using Solid.IdentityModel.Protocols.WsTrust;
 using Solid.IdentityModel.Protocols.WsSecurity;
+using Solid.IdentityModel.Protocols;
+using Solid.IdentityModel.Protocols.WsAddressing;
+using Solid.IdentityModel.Protocols.WsFed;
+using Solid.IdentityModel.Protocols.WsPolicy;
+using Solid.IdentityModel.Protocols.WsSecureConversation;
 using Solid.Identity.Protocols.WsTrust.Abstractions;
 using Xunit;
 using Xunit.Abstractions;
@@ -30,10 +35,10 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
         using var message = Message.CreateMessage(MessageVersion.Default, version.Actions.IssueRequest, XmlReader.Create(new System.IO.StringReader(xml)));
         using var challenge = await client.IssueAsync(message);
         Assert.Equal(version.Actions.IssueResponse, challenge.Headers.Action);
-        var serializer = new WsTrustSerializer();
+        var serializer = CreateSerializer();
         using var reader = challenge.GetReaderAtBodyContents();
         Assert.Equal(WsTrustElements.RequestSecurityTokenResponse, reader.LocalName);
-        var intermediate = serializer.ReadResponse(reader).RequestSecurityTokenResponseCollection[0];
+        var intermediate = serializer.ReadEntity<WsTrustResponse>(reader).RequestSecurityTokenResponseCollection[0];
         Assert.Equal(context, intermediate.Context);
         Assert.NotEmpty(intermediate.BinaryExchange.Data);
 
@@ -42,7 +47,7 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
         using var final = await client.IssueAsync(finalRequest);
         Assert.Equal(version.Actions.IssueFinal, final.Headers.Action);
         using var finalReader = final.GetReaderAtBodyContents();
-        Assert.NotNull(serializer.ReadResponse(finalReader).RequestSecurityTokenResponseCollection[0].RequestedSecurityToken);
+        Assert.NotNull(serializer.ReadEntity<WsTrustResponse>(finalReader).RequestSecurityTokenResponseCollection[0].RequestedSecurityToken);
 
         using var replay = Message.CreateMessage(MessageVersion.Default, version.Actions.IssueResponse, reply, new ResponseSerializer(serializer, version));
         await Assert.ThrowsAnyAsync<Exception>(() => client.IssueAsync(replay));
@@ -55,11 +60,11 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
         var version = WsTrustConstants.Trust13;
         var context = "final-binary-" + Guid.NewGuid().ToString("N");
         var xml = $"<t:RequestSecurityToken xmlns:t='{version.Namespace}' xmlns:wsp='http://schemas.xmlsoap.org/ws/2004/09/policy' xmlns:wsa='http://www.w3.org/2005/08/addressing' Context='{context}'><t:RequestType>{version.Actions.Issue}</t:RequestType><wsp:AppliesTo><wsa:EndpointReference><wsa:Address>urn:tests</wsa:Address></wsa:EndpointReference></wsp:AppliesTo><t:BinaryExchange ValueType='{WsTrustNegotiation.EchoValueType}' EncodingType='{WsSecurityEncodingTypes.WsSecurity11.Base64}'>AQID</t:BinaryExchange></t:RequestSecurityToken>";
-        var serializer = new WsTrustSerializer();
+        var serializer = CreateSerializer();
         using var request = Message.CreateMessage(MessageVersion.Default, version.Actions.IssueRequest, XmlReader.Create(new System.IO.StringReader(xml)));
         using var challenge = await client.IssueAsync(request);
         using var challengeReader = challenge.GetReaderAtBodyContents();
-        var exchange = serializer.ReadResponse(challengeReader).RequestSecurityTokenResponseCollection[0].BinaryExchange;
+        var exchange = serializer.ReadEntity<WsTrustResponse>(challengeReader).RequestSecurityTokenResponseCollection[0].BinaryExchange;
 
         using var reply = Message.CreateMessage(MessageVersion.Default, version.Actions.IssueResponse,
             new WsTrustResponse(new RequestSecurityTokenResponse { Context = context, BinaryExchange = exchange }),
@@ -69,7 +74,7 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
         Assert.Equal(version.Actions.IssueFinal, final.Headers.Action);
         using var reader = final.GetReaderAtBodyContents();
         Assert.Equal(WsTrustElements.RequestSecurityTokenResponseCollection, reader.LocalName);
-        var result = Assert.Single(serializer.ReadResponse(reader).RequestSecurityTokenResponseCollection);
+        var result = Assert.Single(serializer.ReadEntity<WsTrustResponse>(reader).RequestSecurityTokenResponseCollection);
         Assert.NotNull(result.RequestedSecurityToken);
         Assert.Equal(new byte[] { 3 }, result.BinaryExchange.Data);
     }
@@ -79,7 +84,7 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
     {
         var client = _fixture.CreateWsTrust13UserNameClient("userName", "password");
         var version = WsTrustConstants.Trust13;
-        var serializer = new WsTrustSerializer();
+        var serializer = CreateSerializer();
         var bad = new WsTrustResponse(new RequestSecurityTokenResponse
         {
             Context = "unknown",
@@ -135,10 +140,10 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
         using var request = Message.CreateMessage(MessageVersion.Default, version.Actions.IssueRequest, XmlReader.Create(new System.IO.StringReader(xml)));
         using var first = await client.IssueAsync(request);
         Assert.Equal(version.Actions.IssueResponse, first.Headers.Action);
-        var serializer = new WsTrustSerializer();
+        var serializer = CreateSerializer();
         using var firstReader = first.GetReaderAtBodyContents();
         Assert.Equal(WsTrustElements.RequestSecurityTokenResponse, firstReader.LocalName);
-        var challenge = serializer.ReadResponse(firstReader).RequestSecurityTokenResponseCollection[0];
+        var challenge = serializer.ReadEntity<WsTrustResponse>(firstReader).RequestSecurityTokenResponseCollection[0];
 
         using var response = Message.CreateMessage(MessageVersion.Default, version.Actions.IssueResponse,
             new WsTrustResponse(new RequestSecurityTokenResponse { Context = context, BinaryExchange = challenge.BinaryExchange }),
@@ -147,7 +152,7 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
         Assert.Equal(version.Actions.IssueResponse, second.Headers.Action);
         using var secondReader = second.GetReaderAtBodyContents();
         Assert.Equal(WsTrustElements.RequestSecurityTokenResponse, secondReader.LocalName);
-        var next = serializer.ReadResponse(secondReader).RequestSecurityTokenResponseCollection[0];
+        var next = serializer.ReadEntity<WsTrustResponse>(secondReader).RequestSecurityTokenResponseCollection[0];
         Assert.Equal(context, next.Context);
         Assert.Equal(new byte[] { 2 }, next.BinaryExchange.Data);
 
@@ -158,20 +163,25 @@ public class NegotiationTests : IClassFixture<WsTrustTestsFixture>
         Assert.Equal(version.Actions.IssueFinal, final.Headers.Action);
         using var finalReader = final.GetReaderAtBodyContents();
         Assert.Equal(WsTrustElements.RequestSecurityTokenResponseCollection, finalReader.LocalName);
-        Assert.NotNull(serializer.ReadResponse(finalReader).RequestSecurityTokenResponseCollection[0].RequestedSecurityToken);
+        Assert.NotNull(serializer.ReadEntity<WsTrustResponse>(finalReader).RequestSecurityTokenResponseCollection[0].RequestedSecurityToken);
     }
 
     private sealed class ResponseSerializer : System.Runtime.Serialization.XmlObjectSerializer
     {
-        private readonly WsTrustSerializer _serializer;
+        private readonly WsSerializer _serializer;
         private readonly WsTrustConstants _version;
-        public ResponseSerializer(WsTrustSerializer serializer, WsTrustConstants version) { _serializer = serializer; _version = version; }
+        public ResponseSerializer(WsSerializer serializer, WsTrustConstants version) { _serializer = serializer; _version = version; }
         public override bool IsStartObject(XmlDictionaryReader reader) => throw new NotSupportedException();
         public override object ReadObject(XmlDictionaryReader reader, bool verifyObjectName) => throw new NotSupportedException();
         public override void WriteStartObject(XmlDictionaryWriter writer, object graph) { }
         public override void WriteEndObject(XmlDictionaryWriter writer) { }
-        public override void WriteObjectContent(XmlDictionaryWriter writer, object graph) => _serializer.WriteResponse(writer, _version, (WsTrustResponse)graph);
+        public override void WriteObjectContent(XmlDictionaryWriter writer, object graph) => _serializer.WriteEntity(writer, (WsTrustResponse)graph, new WsSerializationContext(_version));
     }
+
+    private static WsSerializer CreateSerializer() => new WsSerializer([
+        new WsTrustSerializer(), new WsAddressingSerializer(), new WsPolicySerializer(), new WsFederationSerializer(),
+        new WsSecuritySerializer(), new WsSecurityUtilitySerializer(), new WsSecureConversationSerializer()
+    ]);
 }
 
 public sealed class TwoRoundSoapProcessor : IBinaryExchangeProcessor

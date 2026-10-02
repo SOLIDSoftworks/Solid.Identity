@@ -18,7 +18,7 @@ public class BinarySecretWireTests
         var data = new byte[] { 0, 1, 2, 253, 254, 255 };
         using var stream = new MemoryStream();
         using (var writer = XmlDictionaryWriter.CreateTextWriter(stream, Encoding.UTF8, false))
-            WsTrustSerializer.WriteBinarySecret(writer, new WsSerializationContext(version), new BinarySecret(data));
+            WsTrustSerializerComposition.Create().WriteEntity(writer, new BinarySecret(data), new WsSerializationContext(version));
 
         stream.Position = 0;
         using var reader = XmlDictionaryReader.CreateTextReader(stream, XmlDictionaryReaderQuotas.Max);

@@ -16,6 +16,9 @@ namespace Solid.IdentityModel.Protocols.WsTrust
     {
         private string _signatureId;
 
+        /// <summary>Creates an empty UseKey for serializer factories.</summary>
+        public UseKey() { }
+
         /// <summary>
         /// Creates an instance of <see cref="UseKey"/>.
         /// </summary>
@@ -32,6 +35,7 @@ namespace Solid.IdentityModel.Protocols.WsTrust
         public SecurityTokenElement SecurityTokenElement
         {
             get;
+            set;
         }
 
         /// <summary>

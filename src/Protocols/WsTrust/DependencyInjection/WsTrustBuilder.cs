@@ -15,6 +15,12 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Solid.Identity.Protocols.WsTrust.WsTrustFeb2005;
+using Solid.IdentityModel.Protocols.WsAddressing;
+using Solid.IdentityModel.Protocols.WsFed;
+using Solid.IdentityModel.Protocols.WsPolicy;
+using Solid.IdentityModel.Protocols.WsSecurity;
+using Solid.IdentityModel.Protocols.WsSecureConversation;
+using Solid.IdentityModel.Protocols.WsTrust;
 
 namespace Solid.Identity.DependencyInjection
 {
@@ -26,6 +32,27 @@ namespace Solid.Identity.DependencyInjection
         }
 
         public IServiceCollection Services { get; }
+
+        public WsTrustBuilder AddWsAddressingSerializer<T>() where T : WsAddressingSerializer
+        { Services.Replace(ServiceDescriptor.Transient<WsAddressingSerializer, T>()); return this; }
+
+        public WsTrustBuilder AddWsPolicySerializer<T>() where T : WsPolicySerializer
+        { Services.Replace(ServiceDescriptor.Transient<WsPolicySerializer, T>()); return this; }
+
+        public WsTrustBuilder AddWsFederationSerializer<T>() where T : WsFederationSerializer
+        { Services.Replace(ServiceDescriptor.Transient<WsFederationSerializer, T>()); return this; }
+
+        public WsTrustBuilder AddWsSecuritySerializer<T>() where T : WsSecuritySerializer
+        { Services.Replace(ServiceDescriptor.Transient<WsSecuritySerializer, T>()); return this; }
+
+        public WsTrustBuilder AddWsSecurityUtilitySerializer<T>() where T : WsSecurityUtilitySerializer
+        { Services.Replace(ServiceDescriptor.Transient<WsSecurityUtilitySerializer, T>()); return this; }
+
+        public WsTrustBuilder AddWsSecureConversationSerializer<T>() where T : WsSecureConversationSerializer
+        { Services.Replace(ServiceDescriptor.Transient<WsSecureConversationSerializer, T>()); return this; }
+
+        public WsTrustBuilder AddWsTrustSerializer<T>() where T : WsTrustSerializer
+        { Services.Replace(ServiceDescriptor.Transient<WsTrustSerializer, T>()); return this; }
 
         public WsTrustBuilder Configure(Action<WsTrustOptions> configureOptions)
         {

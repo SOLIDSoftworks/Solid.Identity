@@ -14,6 +14,13 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
+using Solid.IdentityModel.Protocols;
+using Solid.IdentityModel.Protocols.WsAddressing;
+using Solid.IdentityModel.Protocols.WsFed;
+using Solid.IdentityModel.Protocols.WsPolicy;
+using Solid.IdentityModel.Protocols.WsSecurity;
+using Solid.IdentityModel.Protocols.WsSecureConversation;
+using Solid.IdentityModel.Protocols.WsTrust;
 
 namespace Microsoft.Extensions.DependencyInjection
 {
@@ -33,6 +40,21 @@ namespace Microsoft.Extensions.DependencyInjection
             ;
             var builder = new WsTrustBuilder(services);
             configure(builder);
+            services.TryAddTransient<WsAddressingSerializer>();
+            services.TryAddTransient<WsPolicySerializer>();
+            services.TryAddTransient<WsFederationSerializer>();
+            services.TryAddTransient<WsSecuritySerializer>();
+            services.TryAddTransient<WsSecurityUtilitySerializer>();
+            services.TryAddTransient<WsSecureConversationSerializer>();
+            services.TryAddTransient<WsTrustSerializer>();
+            services.AddTransient<ProtocolSerializer>(p => p.GetRequiredService<WsAddressingSerializer>());
+            services.AddTransient<ProtocolSerializer>(p => p.GetRequiredService<WsPolicySerializer>());
+            services.AddTransient<ProtocolSerializer>(p => p.GetRequiredService<WsFederationSerializer>());
+            services.AddTransient<ProtocolSerializer>(p => p.GetRequiredService<WsSecuritySerializer>());
+            services.AddTransient<ProtocolSerializer>(p => p.GetRequiredService<WsSecurityUtilitySerializer>());
+            services.AddTransient<ProtocolSerializer>(p => p.GetRequiredService<WsSecureConversationSerializer>());
+            services.AddTransient<ProtocolSerializer>(p => p.GetRequiredService<WsTrustSerializer>());
+            services.TryAddTransient<WsSerializer>();
             builder.AddSecurityTokenService<SecurityTokenService>();
             builder.AddWsTrustExchangeStore<WsTrustExchangeStore>();
             builder.AddBinaryExchangeProcessor<EchoBinaryExchangeProcessor>();
@@ -67,7 +89,7 @@ namespace Microsoft.Extensions.DependencyInjection
             services.TryAddTransient<OutgoingSubjectFactory>();
             services.TryAddSingleton<RelyingPartyProvider>();
             services.TryAddSingleton<IdentityProviderProvider>();
-            services.TryAddSingleton<WsTrustSerializerFactory>();
+            services.TryAddTransient<WsTrustSerializerFactory>();
             services.TryAddSingleton<SecurityTokenServiceFactory>();
             services.TryAddSingleton<IssuedTokenRegistry>();
             services.TryAddSingleton<IIssuedTokenStore, InMemoryIssuedTokenStore>();
