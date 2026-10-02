@@ -16,6 +16,9 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".tests", ".tests", "{E429B11D-2949-4C62-9DBD-22183255C740}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".samples", ".samples", "{9190AC72-7FC2-4310-8824-E9468BDB7375}"
+	ProjectSection(SolutionItems) = preProject
+		.samples\Directory.Build.props = .samples\Directory.Build.props
+	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Protocols.WsTrust", "IdentityModel\Protocols.WsTrust\Protocols.WsTrust.csproj", "{EDDD84E6-343A-4B64-BA77-B5DF681224BC}"
 EndProject
@@ -157,6 +160,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Protocols.WsSecureConversat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityModel.Protocols.WsSecureConversation.Tests", ".tests\IdentityModel.Protocols.WsSecureConversation.Tests\IdentityModel.Protocols.WsSecureConversation.Tests.csproj", "{3423918A-20AC-4861-A440-720BB49EF2B3}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".samples", ".samples", "{D60B45F1-AEDF-436B-B899-130F3B36DCE7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -223,6 +228,7 @@ Global
 		{3B44E143-FAD4-41E6-B883-EC9721134C06} = {E429B11D-2949-4C62-9DBD-22183255C740}
 		{147009B8-02CA-4AE7-912D-F7232065A1EB} = {AF787407-387C-45D7-B84A-99D618E7B74B}
 		{3423918A-20AC-4861-A440-720BB49EF2B3} = {E429B11D-2949-4C62-9DBD-22183255C740}
+		{D60B45F1-AEDF-436B-B899-130F3B36DCE7} = {A5252CA3-F81F-4C68-9C83-1D38D35533AE}
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{147009B8-02CA-4AE7-912D-F7232065A1EB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
