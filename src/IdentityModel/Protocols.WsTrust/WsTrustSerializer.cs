@@ -94,9 +94,6 @@ namespace Solid.IdentityModel.Protocols.WsTrust
             };
         }
 
-        private static WsSerializer RequireSerializer(WsSerializer serializer)
-            => serializer ?? throw new ArgumentNullException(nameof(serializer));
-
         private static bool ReadBooleanElement(XmlDictionaryReader reader) => XmlConvert.ToBoolean(reader.ReadElementContentAsString());
 
         protected virtual WsSerializationContext CreateSerializationContext(WsTrustConstants version)
