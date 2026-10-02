@@ -25,9 +25,9 @@ namespace Solid.IdentityModel.Protocols.WsSecurity
     {
         public WsSecurity10EncodingTypes()
         {
-            Base64 = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0/#Base64Binary";
-            HexBinary = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0/#HexBinary";
-            Text = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0/#Text";
+            Base64 = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary";
+            HexBinary = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#HexBinary";
+            Text = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Text";
         }
     }
 
@@ -36,9 +36,9 @@ namespace Solid.IdentityModel.Protocols.WsSecurity
     {
         public WsSecurity11EncodingTypes()
         {
-            Base64 = "http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1/#Base64Binary";
-            HexBinary = "http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1/#HexBinary";
-            Text = "http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1/#Text";
+            Base64 = "http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1#Base64Binary";
+            HexBinary = "http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1#HexBinary";
+            Text = "http://docs.oasis-open.org/wss/oasis-wss-soap-message-security-1.1#Text";
         }
     }
 }

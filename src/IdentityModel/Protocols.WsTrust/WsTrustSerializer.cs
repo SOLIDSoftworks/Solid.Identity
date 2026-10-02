@@ -297,7 +297,6 @@ namespace Solid.IdentityModel.Protocols.WsTrust
             }
         }
 
-
         /// <summary>
         /// Gets the collection of <see cref="SecurityTokenHandler"/> to serialize <see cref="SecurityToken"/>.
         /// </summary>
@@ -408,7 +407,6 @@ namespace Solid.IdentityModel.Protocols.WsTrust
 
         private void WriteRequestContents(XmlDictionaryWriter writer, WsTrustRequest trustRequest, WsSerializer serializer, WsSerializationContext serializationContext, bool secondary)
         {
-
             if (trustRequest.ActAs != null || trustRequest.DelegateTo != null || trustRequest.Issuer != null || trustRequest.Participants != null || trustRequest.Encryption != null)
                 throw XmlUtil.LogWriteException("Unsupported WS-Trust request parameter (ActAs, DelegateTo, Issuer, Participants or Encryption).");
             if (secondary && (trustRequest.Context != null || trustRequest.AdditionalXmlAttributes.Count > 0))
