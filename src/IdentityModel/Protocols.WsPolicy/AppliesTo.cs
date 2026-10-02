@@ -7,7 +7,7 @@ namespace Solid.IdentityModel.Protocols.WsPolicy
 {
     public class AppliesTo
     {
-        internal AppliesTo()
+        public AppliesTo()
         {
         }
 
@@ -16,6 +16,6 @@ namespace Solid.IdentityModel.Protocols.WsPolicy
             EndpointReference = endpointReference ?? throw LogHelper.LogArgumentNullException(nameof(endpointReference));
         }
 
-        public EndpointReference EndpointReference { get; }
+        public EndpointReference EndpointReference { get; set; }
     }
 }

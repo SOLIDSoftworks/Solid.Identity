@@ -1,101 +1,133 @@
+using System;
 using System.Xml;
-using Solid.IdentityModel.Protocols.WsAddressing;
+using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Xml;
+using Solid.IdentityModel.Protocols.WsAddressing;
 using Solid.IdentityModel.Protocols.WsSecurity;
+using XmlException = System.Xml.XmlException;
 
 #pragma warning disable 1591
 
 namespace Solid.IdentityModel.Protocols.WsPolicy
 {
-    /// <summary>
-    /// Base class for support of serializing versions of WS-Policy.
-    /// </summary>
-    public class WsPolicySerializer
+    /// <summary>Reads and writes the supported WS-Policy elements.</summary>
+    public partial class WsPolicySerializer : ProtocolSerializer
     {
-        private WsAddressingSerializer _wsAddressingSerializer = new WsAddressingSerializer();
+        protected override string[] SupportedEntities => [WsSecurityPolicyElements.AppliesTo, WsSecurityPolicyElements.PolicyReference];
 
-        public WsPolicySerializer()
+        protected override WsProtocolConstants GetProtocolConstants(WsSerializationContext context)
+            => context.SecurityPolicy;
+
+        protected override WsSerializationContext CreateContext(string ns)
         {
+            if (!WsSecurityPolicyConstants.KnownNamespaces.TryGetValue(ns, out var policy))
+                throw new XmlException("Cannot create WS-Policy serialization context for " + ns);
+
+            return new WsSerializationContext { SecurityPolicy = policy };
         }
 
-        /// <summary>
-        ///
-        /// </summary>
-        /// <param name="reader">The xml dictionary reader.</param>
-        /// <param name="namespace"></param>
-        /// <returns>An <see cref="EndpointReference"/> instance.</returns>
+        // Legacy entry points used by WS-Trust until it is converted to aggregate dispatch.
         public virtual AppliesTo ReadAppliesTo(XmlDictionaryReader reader, string @namespace)
-        {
-            XmlUtil.CheckReaderOnEntry(reader, WsSecurityPolicyElements.AppliesTo, @namespace);
-            if (reader.IsEmptyElement)
-            {
-                reader.Skip();
-                return new AppliesTo();
-            }
+            => ReadAppliesTo(reader, new WsSerializer([this, new WsAddressingSerializer()]), CreateContext(@namespace));
 
-            reader.ReadStartElement();
-            var appliesTo = new AppliesTo(_wsAddressingSerializer.ReadEndpointReference(reader));
-            reader.ReadEndElement();
-
-            return appliesTo;
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="namespace"></param>
         public virtual PolicyReference ReadPolicyReference(XmlDictionaryReader reader, string @namespace)
+            => ReadPolicyReference(reader, new WsSerializer([this]), CreateContext(@namespace));
+
+        public static void WriteAppliesTo(XmlDictionaryWriter writer, WsSerializationContext context, AppliesTo appliesTo)
+            => new WsSerializer([new WsPolicySerializer(), new WsAddressingSerializer()]).WriteEntity(writer, appliesTo, context);
+
+        public static void WritePolicyReference(XmlDictionaryWriter writer, WsSerializationContext context, PolicyReference policyReference)
+            => new WsSerializer([new WsPolicySerializer()]).WriteEntity(writer, policyReference, context);
+
+        private AppliesTo ReadAppliesTo(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
         {
-            XmlUtil.CheckReaderOnEntry(reader, WsSecurityPolicyElements.PolicyReference, @namespace);
-
-            bool isEmptyElement = reader.IsEmptyElement;
-            var attributes = XmlAttributeDescriptor.ReadAttributes(reader);
-            var uri = XmlAttributeDescriptor.GetAttribute(attributes, WsSecurityPolicyAttributes.URI, @namespace);
-            var digest = XmlAttributeDescriptor.GetAttribute(attributes, WsSecurityPolicyAttributes.Digest, @namespace);
-            var digestAlgorithm = XmlAttributeDescriptor.GetAttribute(attributes, WsSecurityPolicyAttributes.DigestAlgorithm, @namespace);
-            reader.ReadStartElement();
-            reader.MoveToContent();
-
-            if (!isEmptyElement)
-                reader.ReadEndElement();
-
-            return new PolicyReference(uri, digest, digestAlgorithm);
+            AssertReader(reader, WsSecurityPolicyElements.AppliesTo, context);
+            _ = TryReadAppliesTo(reader, serializer, context, out var entity);
+            return entity;
         }
 
-        public static void WriteAppliesTo(XmlDictionaryWriter writer, WsSerializationContext serializationContext, AppliesTo appliesTo)
+        protected virtual bool TryReadAppliesTo(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out AppliesTo entity)
         {
-            //  if this clas becomes public, we will need to check parameters
-            //  WsUtils.ValidateParamsForWriting(writer, serializationContext, appliesTo, nameof(appliesTo));
+            if (reader == null) throw LogHelper.LogArgumentNullException(nameof(reader));
+            if (context?.SecurityPolicy == null) throw LogHelper.LogArgumentNullException(nameof(context));
+            if (reader.LocalName != WsSecurityPolicyElements.AppliesTo || reader.NamespaceURI != context.SecurityPolicy.Namespace)
+                return Out.False(out entity);
 
-            writer.WriteStartElement(serializationContext.SecurityPolicy.DefaultPrefix, WsSecurityPolicyElements.AppliesTo, serializationContext.SecurityPolicy.Namespace);
-            if (appliesTo.EndpointReference != null)
-                new WsSerializer([new WsAddressingSerializer()]).WriteEntity(writer, appliesTo.EndpointReference, serializationContext);
+            var result = CreateAppliesTo(context, XmlAttributeDescriptor.ReadAttributes(reader));
+            ReadNode(reader, serializer, context, result, ReadAppliesToChildNode);
+            entity = result;
+            return true;
+        }
 
+        protected virtual AppliesTo CreateAppliesTo(WsSerializationContext context, XmlAttributeDescriptor[] attributes)
+            => new AppliesTo();
+
+        protected virtual void ReadAppliesToChildNode(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, AppliesTo appliesTo)
+        {
+            // Legacy callers supply only the policy namespace. An addressing child can select
+            // its own version; aggregate callers pass the complete context instead.
+            if (context.Addressing == null &&
+                reader.LocalName == WsAddressingElements.EndpointReference &&
+                WsAddressingConstants.KnownNamespaces.ContainsKey(reader.NamespaceURI) &&
+                serializer.TryReadEntity<EndpointReference>(reader, out var inferred))
+                appliesTo.EndpointReference = inferred;
+            else if (context.Addressing != null && serializer.TryReadEntity<EndpointReference>(reader, context, out var reference))
+                appliesTo.EndpointReference = reference;
+            else
+                reader.Skip();
+        }
+
+        protected virtual void WriteAppliesTo(XmlDictionaryWriter writer, AppliesTo entity, WsSerializer serializer, WsSerializationContext context)
+        {
+            WsUtils.ValidateParamsForWriting(writer, context, entity, nameof(entity));
+            writer.WriteStartElement(context.SecurityPolicy.DefaultPrefix, WsSecurityPolicyElements.AppliesTo, context.SecurityPolicy.Namespace);
+            if (entity.EndpointReference != null)
+                serializer.WriteEntity(writer, entity.EndpointReference, context);
             writer.WriteEndElement();
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="writer"></param>
-        /// <param name="serializationContext"></param>
-        /// <param name="policyReference"></param>
-        public static void WritePolicyReference(XmlDictionaryWriter writer, WsSerializationContext serializationContext, PolicyReference policyReference)
+        private PolicyReference ReadPolicyReference(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context)
         {
-            //  if this clas becomes public, we will need to check parameters
-            //  WsUtils.ValidateParamsForWritting(writer, serializationContext, policyReference, nameof(policyReference));
+            AssertReader(reader, WsSecurityPolicyElements.PolicyReference, context);
+            _ = TryReadPolicyReference(reader, serializer, context, out var entity);
+            return entity;
+        }
 
-            writer.WriteStartElement(serializationContext.SecurityPolicy.DefaultPrefix, WsSecurityPolicyElements.PolicyReference, serializationContext.SecurityPolicy.Namespace);
-            if (!string.IsNullOrEmpty(policyReference.Uri))
-                writer.WriteAttributeString(WsSecurityPolicyAttributes.URI, policyReference.Uri);
+        protected virtual bool TryReadPolicyReference(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, out PolicyReference entity)
+        {
+            if (reader == null) throw LogHelper.LogArgumentNullException(nameof(reader));
+            if (context?.SecurityPolicy == null) throw LogHelper.LogArgumentNullException(nameof(context));
+            if (reader.LocalName != WsSecurityPolicyElements.PolicyReference || reader.NamespaceURI != context.SecurityPolicy.Namespace)
+                return Out.False(out entity);
 
-            if (!string.IsNullOrEmpty(policyReference.Digest))
-                writer.WriteAttributeString(WsSecurityPolicyAttributes.Digest, policyReference.Digest);
+            var result = CreatePolicyReference(context, XmlAttributeDescriptor.ReadAttributes(reader));
+            // PolicyReference has no modeled child elements.
+            ReadNode(reader, serializer, context, result, (r, _, _, _) => r.Skip());
+            entity = result;
+            return true;
+        }
 
-            if (!string.IsNullOrEmpty(policyReference.DigestAlgorithm))
-                writer.WriteAttributeString(WsSecurityPolicyAttributes.DigestAlgorithm, policyReference.DigestAlgorithm);
+        protected virtual PolicyReference CreatePolicyReference(WsSerializationContext context, XmlAttributeDescriptor[] attributes)
+        {
+            var reference = new PolicyReference();
+            foreach (var attribute in attributes)
+            {
+                // WS-Policy defines these attributes as unqualified.
+                if (attribute.NamespaceUri != string.Empty) continue;
+                if (attribute.LocalName == WsSecurityPolicyAttributes.URI) reference.Uri = attribute.Value;
+                else if (attribute.LocalName == WsSecurityPolicyAttributes.Digest) reference.Digest = attribute.Value;
+                else if (attribute.LocalName == WsSecurityPolicyAttributes.DigestAlgorithm) reference.DigestAlgorithm = attribute.Value;
+            }
+            return reference;
+        }
 
+        protected virtual void WritePolicyReference(XmlDictionaryWriter writer, PolicyReference entity, WsSerializer serializer, WsSerializationContext context)
+        {
+            WsUtils.ValidateParamsForWriting(writer, context, entity, nameof(entity));
+            writer.WriteStartElement(context.SecurityPolicy.DefaultPrefix, WsSecurityPolicyElements.PolicyReference, context.SecurityPolicy.Namespace);
+            if (!string.IsNullOrEmpty(entity.Uri)) writer.WriteAttributeString(WsSecurityPolicyAttributes.URI, entity.Uri);
+            if (!string.IsNullOrEmpty(entity.Digest)) writer.WriteAttributeString(WsSecurityPolicyAttributes.Digest, entity.Digest);
+            if (!string.IsNullOrEmpty(entity.DigestAlgorithm)) writer.WriteAttributeString(WsSecurityPolicyAttributes.DigestAlgorithm, entity.DigestAlgorithm);
             writer.WriteEndElement();
         }
     }
