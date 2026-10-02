@@ -26,12 +26,12 @@ namespace Solid.IdentityModel.Protocols.WsTrust
     public partial class WsTrustSerializer : ProtocolSerializer
     {
         private const int MaxBinaryExchangeBytes = 4096;
-        private const BindingFlags getPropertyFlags = BindingFlags.GetProperty | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private const BindingFlags invokeMethodFlags = BindingFlags.Instance | BindingFlags.InvokeMethod | BindingFlags.Public | BindingFlags.NonPublic;
+        private const BindingFlags GetPropertyFlags = BindingFlags.GetProperty | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        private const BindingFlags InvokeMethodFlags = BindingFlags.Instance | BindingFlags.InvokeMethod | BindingFlags.Public | BindingFlags.NonPublic;
 
-        private static Type _saml2AssertionType = typeof(Saml2Assertion);
-        private static Type _samlAssertionType = typeof(SamlAssertion);
-        private static Type _xmlTokenStreamType;
+        private static readonly Type Saml2AssertionType = typeof(Saml2Assertion);
+        private static readonly Type SamlAssertionType = typeof(SamlAssertion);
+        private static Type? _xmlTokenStreamType;
         private static WsSerializationContext ReferenceContext(WsSerializationContext context)
             => new WsSerializationContext(context.Trust)
             {
@@ -270,33 +270,6 @@ namespace Solid.IdentityModel.Protocols.WsTrust
                     }
         }
 
-        internal static XmlElement CreateXmlElement(XmlReader reader)
-        {
-            string elementName = reader.LocalName;
-            string elementNs = reader.NamespaceURI;
-            reader.MoveToContent();
-            using (MemoryStream ms = new MemoryStream())
-            {
-                using (XmlWriter writer = XmlDictionaryWriter.CreateTextWriter(ms, Encoding.UTF8, false))
-                {
-                    writer.WriteNode(reader, true);
-                    writer.Flush();
-                }
-
-                ms.Seek(0, SeekOrigin.Begin);
-                using (XmlDictionaryReader memoryReader = XmlDictionaryReader.CreateTextReader(ms, Encoding.UTF8, XmlDictionaryReaderQuotas.Max, null))
-                {
-                    XmlDocument dom = new XmlDocument
-                    {
-                        PreserveWhitespace = true
-                    };
-
-                    dom.Load(memoryReader);
-                    return dom.DocumentElement;
-                }
-            }
-        }
-
         /// <summary>
         /// Gets the collection of <see cref="SecurityTokenHandler"/> to serialize <see cref="SecurityToken"/>.
         /// </summary>
@@ -367,8 +340,8 @@ namespace Solid.IdentityModel.Protocols.WsTrust
 
         private void WriteOnBehalfOfToken(XmlDictionaryWriter writer, SecurityToken securityToken)
         {
-            if (securityToken is Saml2SecurityToken saml2 && TryWriteSourceData(writer, saml2.Assertion, _saml2AssertionType)) return;
-            if (securityToken is SamlSecurityToken saml && TryWriteSourceData(writer, saml.Assertion, _samlAssertionType)) return;
+            if (securityToken is Saml2SecurityToken saml2 && TryWriteSourceData(writer, saml2.Assertion, Saml2AssertionType)) return;
+            if (securityToken is SamlSecurityToken saml && TryWriteSourceData(writer, saml.Assertion, SamlAssertionType)) return;
             foreach (var handler in SecurityTokenHandlers)
                 if (handler.TokenType == securityToken.GetType())
                 {
@@ -388,14 +361,14 @@ namespace Solid.IdentityModel.Protocols.WsTrust
         {
             try
             {
-                object xmlTokenStream = assertionType.InvokeMember("XmlTokenStream", getPropertyFlags, null, assertion, null, CultureInfo.InvariantCulture);
+                object xmlTokenStream = assertionType.InvokeMember("XmlTokenStream", GetPropertyFlags, null, assertion, null, CultureInfo.InvariantCulture);
                 if (xmlTokenStream == null)
                     return false;
 
                 if (_xmlTokenStreamType == null)
                     _xmlTokenStreamType = xmlTokenStream.GetType();
 
-                _xmlTokenStreamType.InvokeMember("WriteTo", invokeMethodFlags, null, xmlTokenStream, new object[] { writer }, CultureInfo.InvariantCulture);
+                _xmlTokenStreamType.InvokeMember("WriteTo", InvokeMethodFlags, null, xmlTokenStream, new object[] { writer }, CultureInfo.InvariantCulture);
                 return true;
             }
             catch(Exception)
@@ -584,7 +557,5 @@ namespace Solid.IdentityModel.Protocols.WsTrust
                 throw XmlUtil.LogWriteException(LogMessages.IDX15407, ex, WsTrustElements.RequestSecurityTokenResponse, ex);
             }
         }
-
-
     }
 }

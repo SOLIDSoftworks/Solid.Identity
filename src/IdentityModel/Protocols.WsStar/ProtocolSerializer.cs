@@ -36,10 +36,13 @@ public abstract class ProtocolSerializer
     }
     
     protected void ReadAdditionalXmlElement(XmlDictionaryReader reader, XmlOpenItem entity)
+        => entity.AdditionalXmlElements.Add(ReadXmlElement(reader));
+
+    protected XmlElement ReadXmlElement(XmlDictionaryReader reader)
     {
         var doc = new XmlDocument();
         doc.LoadXml(reader.ReadOuterXml());
-        entity.AdditionalXmlElements.Add(doc.DocumentElement!);
+        return doc.DocumentElement!;
     }
 
     protected void ReadNode<TEntity, TEntityReadState>(XmlDictionaryReader reader, WsSerializer serializer, WsSerializationContext context, TEntity entity, ReadChildNode<TEntity, TEntityReadState> readChildren)
@@ -204,7 +207,6 @@ public abstract class ProtocolSerializer
 
     private string NormalizePrefix(XmlDictionaryWriter writer, WsSerializationContext serializationContext, XmlElement element)
         => NormalizePrefix(writer, serializationContext, element.Prefix, element.NamespaceURI);
-
     private string NormalizePrefix(XmlDictionaryWriter writer, WsSerializationContext serializationContext, XmlAttributeDescriptor attribute)
         =>  NormalizePrefix(writer, serializationContext, attribute.Prefix, attribute.NamespaceUri);
     private string NormalizePrefix(XmlDictionaryWriter writer, WsSerializationContext serializationContext, XmlAttribute attribute)

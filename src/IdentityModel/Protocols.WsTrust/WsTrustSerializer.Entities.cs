@@ -168,7 +168,7 @@ public partial class WsTrustSerializer
         if (reader.LocalName == WsSecurityPolicyElements.AppliesTo && WsSecurityPolicyConstants.KnownNamespaces.ContainsKey(reader.NamespaceURI))
             response.AppliesTo = serializer.ReadEntity<AppliesTo>(reader, PolicyContext(context, reader.NamespaceURI));
         else
-            response.AdditionalXmlElements.Add(CreateXmlElement(reader));
+            ReadAdditionalXmlElement(reader, response);
     }
 
     protected virtual void WriteRequestSecurityTokenResponse(XmlDictionaryWriter writer, RequestSecurityTokenResponse entity, WsSerializer serializer, WsSerializationContext context)
@@ -347,7 +347,7 @@ public partial class WsTrustSerializer
             serializer.TryReadEntity<SecurityContextToken>(reader, context, out var securityContext))
             token.SecurityContextToken = securityContext;
         else
-            token.TokenElement = CreateXmlElement(reader);
+            token.TokenElement = ReadXmlElement(reader);
     }
 
     protected virtual void WriteRequestedSecurityToken(XmlDictionaryWriter writer, RequestedSecurityToken entity, WsSerializer serializer, WsSerializationContext context)
@@ -716,7 +716,8 @@ public partial class WsTrustSerializer
             target.Reference = serializer.ReadEntity<SecurityTokenReference>(reader, ReferenceContext(context));
         else if (reader.NamespaceURI == context.Trust.Namespace)
             throw XmlUtil.LogReadException("Unexpected WS-Trust element in token target.");
-        else target.TokenElement = CreateXmlElement(reader);
+        else 
+            target.TokenElement = ReadXmlElement(reader);
     }
 
     protected virtual void WriteTokenTarget(XmlDictionaryWriter writer, TokenTarget entity, WsSerializer serializer, WsSerializationContext context)
