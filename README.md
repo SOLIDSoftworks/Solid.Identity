@@ -1,5 +1,17 @@
-# Solid.Identity [![build](https://github.com/SOLIDSoftworks/Solid.Identity/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/SOLIDSoftworks/Solid.Identity/actions/workflows/test.yml)
+# Solid.Identity [![build](https://github.com/SOLIDSoftworks/Solid.Identity/actions/workflows/test.yml/badge.svg?branch=v4)](https://github.com/SOLIDSoftworks/Solid.Identity/actions/workflows/test.yml)
 This repository is a collection of packages that we have written over the years, consolodated into a single repository.
+
+## v4 releases
+
+The v4 packages target .NET 8, .NET 9, and .NET 10. Build with the .NET 10 SDK and install the .NET 8 and 9 runtimes (including ASP.NET Core) to run the full test suite.
+
+The **publish** workflow defaults to a dry run: it builds and tests all three targets and packs the solution. To publish from `v4`, supply an unused v4 version and turn off the dry run:
+
+```sh
+gh workflow run publish.yml --ref v4 -f version=4.0.6 -f dry-run=false
+```
+
+Publishing uses the `NUGET_API_KEY` Actions secret to push to NuGet.org, then creates a GitHub release for the exact commit it built. A prerelease version such as `4.0.6-rc.1` also works.
 
 ## The packages
 - Solid.Http.Core

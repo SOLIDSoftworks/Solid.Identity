@@ -1,55 +1,81 @@
 name: publish
 on:
   workflow_dispatch:
-   inputs:
-     incremented-value:
-       description: 'The part of the version number to increment.'
-       required: true
-       default: 'patch'    
-     prerelease:
-       description: 'The prerelease part of the version number.'
-       required: false
-       default: ''    
-     metadata:
-       description: 'The metadata part of the version number.'
-       required: false
-       default: ''      
+    inputs:
+      version:
+        description: 'Unreleased v4 NuGet version (e.g. 4.0.6 or 4.0.6-rc.1)'
+        required: true
+        type: string
+      dry-run:
+        description: 'Build, test, and pack without publishing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-v4
+
 jobs:
   publish:
-    name: publish
+    if: github.ref == 'refs/heads/v4'
     runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v2
-      
-      - name: Semver tags
-        id: semver
-        uses: SOLIDSoftworks/semver-tags@1.0.3
-        with:
-          # The github token.
-          default-version: 4.0.0
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          incremented-value: ${{ github.event.inputs.incremented-value }}
-          prerelease: ${{ github.event.inputs.prerelease }}
-          metadata: ${{ github.event.inputs.metadata }}
+      - uses: actions/checkout@v6
 
-      - name: setup_dotnet
-        uses: actions/setup-dotnet@v2
+      - name: Validate release version
+        shell: bash
+        run: |
+          identifier='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+          if [[ ! "$RELEASE_VERSION" =~ ^4\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-$identifier(\.$identifier)*)?$ ]]; then
+            echo 'Enter a v4 SemVer package version without build metadata.' >&2
+            exit 1
+          fi
+          existing_tag=$(git ls-remote --tags --refs origin "refs/tags/$RELEASE_VERSION")
+          if [[ -n "$existing_tag" ]]; then
+            echo "Release tag $RELEASE_VERSION already exists." >&2
+            exit 1
+          fi
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
             8.0.x
             9.0.x
-          
-      - name: install_dependencies
-        run: dotnet restore ./src
-        
-      - name: build
-        run: dotnet build ./src --configuration Release --no-restore -p:VersionPrefix=${{ steps.semver.outputs.core-version }}
-        
-      - name: test
-        run: dotnet test ./src --configuration Release --no-restore --no-build
-        
-      - name: package
-        run: dotnet pack ./src --configuration Release --no-build -p:Version=${{ steps.semver.outputs.semantic-version }} -o ./packages
-        
-      - name: push
-        run: find packages -name '*.nupkg' -exec dotnet nuget push {} -s https://api.nuget.org/v3/index.json --api-key ${{secrets.NUGET_API_KEY}} \;
+            10.0.x
+
+      - name: Restore
+        run: dotnet restore ./src/Solid.Identity.sln -p:Version="$RELEASE_VERSION"
+
+      - name: Build
+        run: dotnet build ./src/Solid.Identity.sln --configuration Release --no-restore -p:Version="$RELEASE_VERSION"
+
+      - name: Test
+        run: dotnet test ./src/Solid.Identity.sln --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack ./src/Solid.Identity.sln --configuration Release --no-build -p:Version="$RELEASE_VERSION" --output ./packages
+
+      - name: Push to NuGet.org
+        if: ${{ !inputs.dry-run }}
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          : "${NUGET_API_KEY:?Configure the NUGET_API_KEY Actions secret to publish to NuGet.org}"
+          dotnet nuget push 'packages/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+
+      - name: Create GitHub release
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          flags=()
+          if [[ "$RELEASE_VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$RELEASE_VERSION" --target "$GITHUB_SHA" --title "$RELEASE_VERSION" --latest=false "${flags[@]}"
