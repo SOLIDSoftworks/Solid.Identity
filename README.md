@@ -11,7 +11,7 @@ The **publish** workflow defaults to a dry run: it builds and tests all three ta
 gh workflow run publish.yml --ref v4 -f version=4.0.6 -f dry-run=false
 ```
 
-Publishing uses the `NUGET_API_KEY` Actions secret to push to NuGet.org, then creates a GitHub release for the exact commit it built. A prerelease version such as `4.0.6-rc.1` also works.
+Publishing uses [NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing). Set the `NUGET_USER` Actions secret to the NuGet.org profile name associated with the policy, rather than an email address. The policy must match owner `SOLIDSoftworks`, repository `Solid.Identity`, and workflow file `publish.yml`, with the environment field left blank. The workflow exchanges its GitHub OIDC token for a short-lived NuGet API key, pushes the packages, and creates a GitHub release for the exact commit it built. A prerelease version such as `4.0.6-rc.1` also works.
 
 ## The packages
 - Solid.Http.Core

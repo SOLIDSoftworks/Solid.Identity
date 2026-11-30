@@ -11,15 +11,15 @@ on:
         type: boolean
         default: true
 
-permissions:
-  contents: write
-
 concurrency:
   group: publish-v4
 
 jobs:
   publish:
     if: github.ref == 'refs/heads/v4'
+    permissions:
+      contents: write
+      id-token: write
     runs-on: ubuntu-latest
     env:
       RELEASE_VERSION: ${{ inputs.version }}
@@ -60,13 +60,18 @@ jobs:
       - name: Pack
         run: dotnet pack ./src/Solid.Identity.sln --configuration Release --no-build -p:Version="$RELEASE_VERSION" --output ./packages
 
+      - name: Sign in to NuGet.org with OIDC
+        if: ${{ !inputs.dry-run }}
+        uses: NuGet/login@v1
+        id: nuget-login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet.org
         if: ${{ !inputs.dry-run }}
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: |
-          : "${NUGET_API_KEY:?Configure the NUGET_API_KEY Actions secret to publish to NuGet.org}"
-          dotnet nuget push 'packages/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'packages/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
 
       - name: Create GitHub release
         if: ${{ !inputs.dry-run }}
