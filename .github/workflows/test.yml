@@ -5,6 +5,7 @@ on:
       - v4
     paths:
       - .github/workflows/**
+      - global.json
       - src/**
   pull_request:
     branches:
