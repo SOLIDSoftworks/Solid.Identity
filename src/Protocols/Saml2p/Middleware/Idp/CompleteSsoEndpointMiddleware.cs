@@ -87,7 +87,9 @@ namespace Solid.Identity.Protocols.Saml2p.Middleware.Idp
                 Trace("Found cached Status.", request.RelayState, status);
                 response = _responseFactory.Create(partner, status, authnRequestId: request.Id, relayState: request.RelayState);
             }
-            else if (authentication.Succeeded && authentication.Principal?.Identity is ClaimsIdentity identity)
+            else if (authentication.Succeeded && authentication.Principal?.Identity is ClaimsIdentity { IsAuthenticated: true } identity
+                && Options.IsUserActiveAsync is { } isUserActive
+                && await isUserActive(context.RequestServices, authentication.Principal))
             {
                 var descriptor = await _descriptorFactory.CreateSecurityTokenDescriptorAsync(identity, partner);
                 var createSecurityTokenContext = new CreateSecurityTokenContext
