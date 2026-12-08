@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Solid.Testing.Models;
 using Solid.Testing.Abstractions;
@@ -31,6 +32,13 @@ namespace Solid.Http
         /// The base address of the testing server.
         /// </summary>
         public Uri BaseAddress => _host.BaseAddress;
+
+        /// <summary>
+        /// Gets the running host's live application configuration.
+        /// </summary>
+        /// <exception cref="NotSupportedException">The host factory did not provide application configuration.</exception>
+        public IConfiguration Configuration => (_host as InMemoryHost)?.Configuration
+            ?? throw new NotSupportedException("The host factory did not provide application configuration.");
 
         /// <summary>
         /// The <see cref="IServiceProvider"/> for the testing server.
