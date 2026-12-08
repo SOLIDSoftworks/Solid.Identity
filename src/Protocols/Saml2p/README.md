@@ -70,6 +70,10 @@ public void ConfigureServices(IServiceCollection services)
 #### Razor or MVC
 If you are using Razor or MVC, you can simply put an ```[Authorize]``` attribute on your PageModel/Controller/Method and this will just work.
 
+#### Assertion replay protection
+
+The service provider requires an assertion expiration and accepts each validated issuer/assertion ID pair only once within its validation window. The default replay store is in memory for a single running process. For multiple instances or protection across restarts, register a shared `ISaml2pAssertionReplayStore` that atomically inserts the pair with its expiration. A separate cache read followed by a write does not provide this guarantee.
+
 #### Manual use
 If you're not using Razor og MVC, you can call the extension methods for *HttpContext* included in aspnetcore.
 
