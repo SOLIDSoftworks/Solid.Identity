@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens.Saml2;
+using Solid.Identity.Protocols.Saml2p.Abstractions;
 using Solid.Identity.Protocols.Saml2p.Cache;
 using Solid.Identity.Protocols.Saml2p.Factories;
 using Solid.Identity.Protocols.Saml2p.Models.Context;
@@ -214,6 +216,25 @@ namespace Solid.Identity.Protocols.Saml2p.Middleware.Sp
                     validateContext.Subject = subject;
                     validateContext.SecurityToken = saml2;
                 }
+            }
+
+            var assertion = validateContext.SecurityToken?.Assertion;
+            var issuer = assertion?.Issuer?.Value;
+            var assertionId = assertion?.Id?.Value;
+            var expiration = assertion?.Conditions?.NotOnOrAfter;
+            if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(assertionId) || expiration == null)
+                return FinishSsoResult.Fail(partner.Id, Saml2pConstants.Statuses.Responder, Saml2pConstants.Statuses.AuthnFailed);
+
+            // Retain the record for the entire interval in which token validation can succeed.
+            var skew = validateContext.TokenValidationParameters.ClockSkew;
+            var expiresAt = expiration.Value > DateTime.MaxValue - skew
+                ? DateTimeOffset.MaxValue
+                : new DateTimeOffset(expiration.Value.Add(skew), TimeSpan.Zero);
+            var replayStore = context.RequestServices.GetRequiredService<ISaml2pAssertionReplayStore>();
+            if (!await replayStore.TryUseAsync(issuer, assertionId, expiresAt, context.RequestAborted))
+            {
+                Logger.LogWarning("Rejected a SAML assertion that could not be recorded as a first use.");
+                return FinishSsoResult.Fail(partner.Id, Saml2pConstants.Statuses.Responder, Saml2pConstants.Statuses.AuthnFailed);
             }
 
             using (Tracing.Saml2p.StartActivity($"{nameof(Saml2pServiceProviderEvents)}.{nameof(Saml2pServiceProviderEvents.OnValidatedToken)}"))

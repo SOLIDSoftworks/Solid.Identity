@@ -56,6 +56,7 @@ namespace Microsoft.Extensions.DependencyInjection
             services.TryAddTransient<Saml2pSerializer>();
             services.TryAddTransient<Saml2pPartnerProvider>();
             services.TryAddTransient<Saml2pCache>();
+            services.TryAddSingleton<ISaml2pAssertionReplayStore, MemorySaml2pAssertionReplayStore>();
             services.TryAddSingleton<PathPrefixProvider>();
             services.TryAddSingleton<RazorPageRenderingService>();
             services.AddSaml2pServiceProviderClaimStore<PassthroughClaimsProvider>();
