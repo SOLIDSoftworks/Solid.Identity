@@ -4,12 +4,14 @@ using Microsoft.Extensions.Logging;
 using Solid.Http;
 using Solid.Testing.AspNetCore.Extensions.XUnit;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Net.Http.Headers;
+using Microsoft.Extensions.Primitives;
 using TestApplication;
 using Xunit;
 using Xunit.Abstractions;
@@ -96,6 +98,67 @@ namespace Solid.Testing.AspNetCore.Tests
             var text = await response.Content.ReadAsStringAsync();
             Assert.Equal(value, text);
             Assert.Equal(value, configuration["ShouldReadConfigFromInMemorySource:Value"]);
+        }
+
+        [Fact]
+        public void ShouldReloadOnlyWhenReplacingTheOverlayChangesIt()
+        {
+            using var fixture = new TestingServerFixture<Startup>();
+            var configuration = fixture.TestingServer.Configuration;
+            const string key = "ShouldReadJsonConfigFromTestFolder:Value";
+            var value = configuration[key];
+            Assert.Equal("overridden", value);
+
+            var reloads = 0;
+            using var registration = ChangeToken.OnChange(configuration.GetReloadToken, () => reloads++);
+
+            var overlay = new Dictionary<string, string> { [key] = value };
+            fixture.UpdateConfiguration(overlay, clear: true);
+            Assert.Equal(1, reloads); // The overlay changed even though the effective value did not.
+            fixture.UpdateConfiguration(overlay, clear: true);
+            Assert.Equal(1, reloads);
+
+            fixture.UpdateConfiguration(new Dictionary<string, string>(), clear: true);
+            Assert.Equal(2, reloads);
+            Assert.Equal(value, configuration[key]);
+        }
+
+        [Fact]
+        public void ShouldRetryAnUnchangedUpdateAfterAReloadCallbackFails()
+        {
+            using var fixture = new TestingServerFixture<Startup>();
+            var configuration = fixture.TestingServer.Configuration;
+            var reloads = 0;
+            using var registration = ChangeToken.OnChange(configuration.GetReloadToken, () =>
+            {
+                if (++reloads == 1) throw new InvalidOperationException("Test reload failure");
+            });
+
+            var overlay = new Dictionary<string, string> { ["FixtureProbe"] = "updated" };
+            var error = Assert.Throws<AggregateException>(() => fixture.UpdateConfiguration(overlay, clear: true));
+            Assert.IsType<InvalidOperationException>(Assert.Single(error.Flatten().InnerExceptions));
+            Assert.Equal("updated", configuration["FixtureProbe"]);
+
+            fixture.UpdateConfiguration(overlay, clear: true);
+            fixture.UpdateConfiguration(overlay, clear: true);
+            Assert.Equal(2, reloads);
+        }
+
+        [Fact]
+        public void ShouldApplyAndDeduplicateNamedServerUpdates()
+        {
+            using var fixture = new MultipleTestingServerFixture<Startup>();
+            var configuration = fixture.GetTestingServer("first").Configuration;
+            var other = fixture.GetTestingServer("second").Configuration;
+            var reloads = 0;
+            using var registration = ChangeToken.OnChange(configuration.GetReloadToken, () => reloads++);
+
+            var overlay = new Dictionary<string, string> { ["FixtureProbe"] = "updated" };
+            fixture.UpdateConfiguration("first", overlay, clear: true);
+            fixture.UpdateConfiguration("first", overlay, clear: true);
+            Assert.Equal("updated", configuration["FixtureProbe"]);
+            Assert.Null(other["FixtureProbe"]);
+            Assert.Equal(1, reloads);
         }
 
         [Fact]
