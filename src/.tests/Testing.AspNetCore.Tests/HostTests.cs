@@ -85,6 +85,8 @@ namespace Solid.Testing.AspNetCore.Tests
         [InlineData("other-value")]
         public async Task ShouldReadJsonConfigFromInMemorySource(string value)
         {
+            var configuration = _fixture.TestingServer.Configuration;
+
             _fixture.UpdateConfiguration(builder =>
             {
                 builder.Add("ShouldReadConfigFromInMemorySource", section => section.Add("Value", value));
@@ -93,6 +95,7 @@ namespace Solid.Testing.AspNetCore.Tests
             var response = await _fixture.TestingServer.GetAsync("ShouldReadConfigFromInMemorySource");
             var text = await response.Content.ReadAsStringAsync();
             Assert.Equal(value, text);
+            Assert.Equal(value, configuration["ShouldReadConfigFromInMemorySource:Value"]);
         }
 
         [Fact]
@@ -109,6 +112,7 @@ namespace Solid.Testing.AspNetCore.Tests
             var response = await _fixture.TestingServer.GetAsync("ShouldReadJsonConfigFromTestFolder");
             var text = await response.Content.ReadAsStringAsync();
             Assert.Equal("overridden", text);
+            Assert.Equal(text, _fixture.TestingServer.Configuration["ShouldReadJsonConfigFromTestFolder:Value"]);
         }
 
         [Fact]

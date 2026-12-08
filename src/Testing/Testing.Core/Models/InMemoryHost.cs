@@ -1,4 +1,7 @@
-﻿using Solid.Testing.Abstractions;
+﻿#nullable enable annotations
+
+using Microsoft.Extensions.Configuration;
+using Solid.Testing.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -18,10 +21,27 @@ namespace Solid.Testing.Models
         /// <param name="host">The in-memory host.</param>
         /// <param name="baseAddress">The base address of the in-memory host.</param>
         public InMemoryHost(IDisposable host, Uri baseAddress)
+            : this(host, baseAddress, null)
+        {
+        }
+
+        /// <summary>
+        /// Creates an in-memory host wrapper with its live application configuration.
+        /// </summary>
+        /// <param name="host">The in-memory host.</param>
+        /// <param name="baseAddress">The base address of the in-memory host.</param>
+        /// <param name="configuration">The running host's application configuration, if available.</param>
+        public InMemoryHost(IDisposable host, Uri baseAddress, IConfiguration? configuration)
         {
             _host = host;
             BaseAddress = baseAddress;
+            Configuration = configuration;
         }
+
+        /// <summary>
+        /// The running host's application configuration, if provided by the host factory.
+        /// </summary>
+        public IConfiguration? Configuration { get; }
 
         /// <summary>
         /// The base address of the in-memory host

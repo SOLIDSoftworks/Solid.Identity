@@ -5,6 +5,8 @@ using System.Text;
 using Solid.Testing.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using System.Linq;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
@@ -51,7 +53,7 @@ namespace Solid.Testing.Extensions.AspNetCore.Factories
 
             _reader.Start();
 
-            return new InMemoryHost(host, url);
+            return new InMemoryHost(host, url, host.Services.GetService<IConfiguration>());
         }
 
         public void Dispose() => _optionsChangeToken?.Dispose();

@@ -66,6 +66,18 @@ private TestingServer BuildTestingServer()
 }
 ```
 
+#### Reading test server configuration
+
+For an ASP.NET Core test host, `server.Configuration` exposes the running application's `IConfiguration`. With `Solid.Testing.AspNetCore.Extensions.XUnit`, access it through `fixture.TestingServer`:
+
+```csharp
+var configuration = fixture.TestingServer.Configuration;
+fixture.UpdateConfiguration(builder => builder.Add("Feature:Mode", "Test"));
+Assert.Equal("Test", configuration["Feature:Mode"]);
+```
+
+Values read from that instance after `UpdateConfiguration` reflect the in-memory overrides.
+
 #### AspNetCore with https
 You can also have a TestingServer which hosts the service with https.
 
