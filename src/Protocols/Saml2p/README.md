@@ -79,6 +79,10 @@ if(!result.Succeeded)
     await context.ChallengeAsync();
 ```
 
+#### Local logout
+
+Saml2p does not implement Single Logout. For local cookie sign-out, use an authenticated POST with antiforgery validation, as in the SP sample. GET requests should leave the session unchanged.
+
 ### Identity provider (IDP)
 Using this package as an IDP is also pretty easy with the *Microsoft.AspNetCore.Authentication* integration.
 ```csharp

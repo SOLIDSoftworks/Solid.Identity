@@ -43,7 +43,9 @@
                         <span class="navbar-text">
                             @(Context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "")
                         </span>
-                        <a class="nav-link text-dark" asp-area="" asp-page="/Logout">Logout</a>
+                        <form method="post" asp-area="" asp-page="/Logout" asp-antiforgery="true">
+                            <button type="submit" class="btn btn-link nav-link text-dark">Logout</button>
+                        </form>
                     }
                 </div>
 
