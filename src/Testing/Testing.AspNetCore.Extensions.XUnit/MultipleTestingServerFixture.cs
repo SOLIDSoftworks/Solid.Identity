@@ -51,11 +51,7 @@ namespace Solid.Testing.AspNetCore.Extensions.XUnit
             _ = GetTestingServer(name);
             if (!_configurationSources.TryGetValue(name, out var source)) return;
 
-            if (clear)
-                source.Provider.Clear();
-
-            source.Provider.Update(data);
-            source.Provider.Load();
+            source.Provider.Update(data, clear);
         }
 
         protected virtual void Disposing() { }

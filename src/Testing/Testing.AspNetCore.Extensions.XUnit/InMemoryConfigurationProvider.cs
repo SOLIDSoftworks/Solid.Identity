@@ -1,61 +1,79 @@
 ﻿using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Memory;
 using Microsoft.Extensions.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading;
 
 namespace Solid.Testing.AspNetCore.Extensions.XUnit
 {
     class InMemoryConfigurationProvider : IConfigurationProvider
     {
+        private readonly object _updateLock = new object();
         private bool _changed;
         private InMemoryConfigurationChangeToken _changeToken = new InMemoryConfigurationChangeToken();
-        private readonly IDictionary<string, string> _data = new Dictionary<string, string>();
+        // Published dictionaries are never mutated, so readers see a complete overlay.
+        private Dictionary<string, string> _data;
 
         public InMemoryConfigurationProvider(IDictionary<string, string> initialData = null)
         {
-            if (initialData != null)
-                foreach (var pair in initialData)
-                    _data.Add(pair.Key, pair.Value);
+            _data = initialData == null ? new Dictionary<string, string>() : new Dictionary<string, string>(initialData);
         }
 
-        public void Clear()
+        public void Update(IDictionary<string, string> values, bool clear)
         {
-            _data.Clear();
-            _changed = true;
-        }
-
-        public void Update(IDictionary<string, string> values)
-        {
-            foreach (var pair in values)
+            lock (_updateLock)
             {
-                if(!TryGet(pair.Key, out var value) || value != pair.Value)
-                    Set(pair.Key, pair.Value);
+                if ((clear && _data.Count != values.Count)
+                    || values.Any(pair => !_data.TryGetValue(pair.Key, out var value) || value != pair.Value))
+                {
+                    var next = clear ? new Dictionary<string, string>() : new Dictionary<string, string>(_data);
+                    foreach (var pair in values)
+                        next[pair.Key] = pair.Value;
+                    Volatile.Write(ref _data, next);
+                    _changed = true;
+                }
+
+                Load();
             }
         }
 
         public void Set(string key, string value)
         {
-            _data[key] = value;
-            _changed = true;
+            lock (_updateLock)
+            {
+                if (_data.TryGetValue(key, out var current) && current == value) return;
+
+                var next = new Dictionary<string, string>(_data) { [key] = value };
+                Volatile.Write(ref _data, next);
+                _changed = true;
+            }
         }
 
         public void Load()
         {
-            if (_changed)
+            lock (_updateLock)
             {
+                if (!_changed) return;
+
+                _changed = false;
                 var previousToken = Interlocked.Exchange(ref _changeToken, new InMemoryConfigurationChangeToken());
-                previousToken.OnReload();
+                try
+                {
+                    previousToken.OnReload();
+                }
+                catch
+                {
+                    // The data is already published. Retry notification on the next update.
+                    _changed = true;
+                    throw;
+                }
             }
-            _changed = false;
         }
 
-        public bool TryGet(string key, out string value) => _data.TryGetValue(key, out value);
+        public bool TryGet(string key, out string value) => Volatile.Read(ref _data).TryGetValue(key, out value);
 
-        public IChangeToken GetReloadToken() => _changeToken;
+        public IChangeToken GetReloadToken() => Volatile.Read(ref _changeToken);
 
         public virtual IEnumerable<string> GetChildKeys(
             IEnumerable<string> earlierKeys,
@@ -63,7 +81,7 @@ namespace Solid.Testing.AspNetCore.Extensions.XUnit
         {
             var prefix = parentPath == null ? string.Empty : parentPath + ConfigurationPath.KeyDelimiter;
 
-            return _data
+            return Volatile.Read(ref _data)
                 .Where(kv => kv.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 .Select(kv => Segment(kv.Key, prefix.Length))
                 .Concat(earlierKeys)
