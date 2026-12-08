@@ -5,6 +5,7 @@ using Solid.Identity.Protocols.Saml2p.Models.Context;
 using Solid.Identity.Protocols.Saml2p.Models.Protocol;
 using System;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -74,6 +75,13 @@ namespace Solid.Identity.Protocols.Saml2p.Options
         /// Events object that contains delegates to be run during SSO (IDP flow).
         /// </summary>
         public Saml2pIdentityProviderEvents IdentityProviderEvents { get; } = new Saml2pIdentityProviderEvents();
+
+        /// <summary>
+        /// Checks the current status of an authenticated user before the IdP issues an assertion.
+        /// The delegate receives the request services and authenticated principal. Configure it
+        /// to query the host's profile service. If unset or false, assertion issuance is denied.
+        /// </summary>
+        public Func<IServiceProvider, ClaimsPrincipal, ValueTask<bool>> IsUserActiveAsync { get; set; }
 
         /// <summary>
         /// Events object that contains delegates to be run during SSO (SP flow).

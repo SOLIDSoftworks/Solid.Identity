@@ -81,6 +81,9 @@ if(!result.Succeeded)
 
 ### Identity provider (IDP)
 Using this package as an IDP is also pretty easy with the *Microsoft.AspNetCore.Authentication* integration.
+
+Set `Saml2pOptions.IsUserActiveAsync` to query your application's profile service for the authenticated principal's current status. The delegate receives the request service provider, so it can resolve scoped profile services. Missing checks and inactive users produce a SAML `AuthnFailed` response without an assertion. This check is required for existing IdP hosts upgrading to this version.
+
 ```csharp
 public class Startup
 {
@@ -92,6 +95,8 @@ public class Startup
                 // this will be the issuer of the Response 
                 // unless overridden in the parnter SP configuration.
                 options.DefaultIssuer = "https://myhost/saml";
+                options.IsUserActiveAsync = (requestServices, user) =>
+                    requestServices.GetRequiredService<MyProfileService>().IsActiveAsync(user);
     
                 // The following values should come from your partner SP.
                 // If these values differ between environments, you can implement 

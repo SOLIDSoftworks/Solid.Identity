@@ -52,6 +52,9 @@ namespace Saml2p.IdpSample
                 .AddSaml2p(options =>
                 {
                     options.DefaultIssuer = "https://localhost:5001/saml";
+                    // This demo has no user store. Real hosts must query their profile service.
+                    options.IsUserActiveAsync = (_, user) => new ValueTask<bool>(
+                        user.FindFirst(ClaimTypes.NameIdentifier)?.Value is { Length: > 0 });
                     options.IdentityProviderEvents.OnAcceptSso = (services, context) =>
                     {
                         if (context.Request.RequestedAuthnContext?.AuthnContextClassRef == Saml2pConstants.Classes.Kerberos)
