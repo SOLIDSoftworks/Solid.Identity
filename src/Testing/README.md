@@ -77,6 +77,7 @@ Assert.Equal("Test", configuration["Feature:Mode"]);
 ```
 
 Values read from that instance after `UpdateConfiguration` reflect the in-memory overrides.
+`UpdateConfiguration` merges values by default. With `clear: true`, it replaces the fixture's entire in-memory overlay, so omitted keys can fall back to other configuration providers. An update that leaves the overlay unchanged does not fire a reload notification unless a previous notification failed and needs to be retried.
 
 #### AspNetCore with https
 You can also have a TestingServer which hosts the service with https.

@@ -55,13 +55,7 @@ namespace Solid.Testing.AspNetCore.Extensions.XUnit
             _ = TestingServer;
             if (_configurationSource == null) return;
 
-            //if(_requests > 0)
-            //    _wait = true;
-            if (clear)
-                _configurationSource.Provider.Clear();
-
-            _configurationSource.Provider.Update(data);
-            _configurationSource.Provider.Load();
+            _configurationSource.Provider.Update(data, clear);
         }
 
         protected virtual void Disposing() { }
