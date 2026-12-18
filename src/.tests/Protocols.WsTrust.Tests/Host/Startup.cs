@@ -67,6 +67,11 @@ namespace Solid.Identity.Protocols.WsTrust.Tests.Host
                             idp.AllowedRelyingParties.Add("urn:tests");
                             idp.ValidEmbeddedCertificateSubjectNames.Add(X509Name.Parse("CN=wstrust.tests.client"));
                         });
+                        options.AddIdentityProvider("urn:test:issuer:embedded_cert_issuer", idp =>
+                        {
+                            idp.AllowedRelyingParties.Add("urn:tests");
+                            idp.ValidEmbeddedCertificateIssuerNames.Add(X509Name.Parse("CN=wstrust.tests.client"));
+                        });
                         options.AddRelyingParty("urn:tests", party =>
                         {
                             var certificate = CertificateStore.GetOrCreate(Certificates.RelyingPartyValid);

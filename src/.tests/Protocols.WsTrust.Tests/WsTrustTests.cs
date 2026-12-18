@@ -98,6 +98,72 @@ namespace Solid.Identity.Protocols.WsTrust.Tests
             Assert.NotNull(token);
         }
 
+        [Theory]
+        [InlineData(WsTrustTestsFixture.SamlTokenType)]
+        [InlineData(WsTrustTestsFixture.Saml2TokenType)]
+        public async Task ShouldNotValidateTokenWithMismatchingEmbeddedCertificate(string clientTokenType)
+        {
+            var request = new WsTrustRequest(WsTrustActions.Trust13.Issue)
+            {
+                KeyType = WsTrustKeyTypes.Trust13.Bearer,
+                AppliesTo = new AppliesTo(new EndpointReference { Uri = "urn:tests" })
+            };
+            var mismatchingCertificate = CertificateStore.GetOrCreate(Certificates.Valid);
+            var client = _fixture.CreateWsTrust13IssuedTokenClient(
+                "userName",
+                clientTokenType: clientTokenType,
+                issuer: "urn:test:issuer:embedded_cert",
+                signingCertificate: mismatchingCertificate);
+
+            var exception = await Record.ExceptionAsync(() => client.IssueAsync(request));
+
+            Assert.NotNull(exception);
+            Assert.IsType<MessageSecurityException>(exception);
+        }
+
+        [Theory]
+        [InlineData(WsTrustTestsFixture.SamlTokenType)]
+        [InlineData(WsTrustTestsFixture.Saml2TokenType)]
+        public async Task ShouldValidateTokenWithIssuerOnlyEmbeddedCertificateConstraint(string clientTokenType)
+        {
+            var request = new WsTrustRequest(WsTrustActions.Trust13.Issue)
+            {
+                KeyType = WsTrustKeyTypes.Trust13.Bearer,
+                AppliesTo = new AppliesTo(new EndpointReference { Uri = "urn:tests" })
+            };
+            var client = _fixture.CreateWsTrust13IssuedTokenClient(
+                "userName",
+                clientTokenType: clientTokenType,
+                issuer: "urn:test:issuer:embedded_cert_issuer");
+
+            var response = await client.IssueAsync(request);
+
+            Assert.NotNull(response.GetRequestedSecurityToken());
+        }
+
+        [Theory]
+        [InlineData(WsTrustTestsFixture.SamlTokenType)]
+        [InlineData(WsTrustTestsFixture.Saml2TokenType)]
+        public async Task ShouldNotValidateMismatchingIssuerOnlyEmbeddedCertificate(string clientTokenType)
+        {
+            var request = new WsTrustRequest(WsTrustActions.Trust13.Issue)
+            {
+                KeyType = WsTrustKeyTypes.Trust13.Bearer,
+                AppliesTo = new AppliesTo(new EndpointReference { Uri = "urn:tests" })
+            };
+            var mismatchingCertificate = CertificateStore.GetOrCreate(Certificates.Valid);
+            var client = _fixture.CreateWsTrust13IssuedTokenClient(
+                "userName",
+                clientTokenType: clientTokenType,
+                issuer: "urn:test:issuer:embedded_cert_issuer",
+                signingCertificate: mismatchingCertificate);
+
+            var exception = await Record.ExceptionAsync(() => client.IssueAsync(request));
+
+            Assert.NotNull(exception);
+            Assert.IsType<MessageSecurityException>(exception);
+        }
+
         [Fact]
         public async Task ShouldNotValidateAlteredSignedToken()
         {

@@ -96,7 +96,7 @@ namespace Solid.Identity.Protocols.WsTrust
                 }
 
                 var defaults = new[] { _options.DefaultSigningKey };
-                if(idp.ValidEmbeddedCertificateSubjectNames.Any())
+                if (idp.ValidEmbeddedCertificateIssuerNames.Any() || idp.ValidEmbeddedCertificateSubjectNames.Any())
                 {
                     if (securityToken is SamlSecurityToken saml)
                     {
@@ -147,8 +147,10 @@ namespace Solid.Identity.Protocols.WsTrust
                     var validIssuers = idp.ValidEmbeddedCertificateIssuerNames;
                     var validSubjects = idp.ValidEmbeddedCertificateSubjectNames;
 
-                    if ((!validIssuers.Any() || validIssuers.Any(issuer => certificate.HasIssuer(issuer)) &&
-                        (!validSubjects.Any() || validSubjects.Any(subject => certificate.HasSubject(subject)))))
+                    var issuerIsValid = !validIssuers.Any() || validIssuers.Any(issuer => certificate.HasIssuer(issuer));
+                    var subjectIsValid = !validSubjects.Any() || validSubjects.Any(subject => certificate.HasSubject(subject));
+
+                    if (issuerIsValid && subjectIsValid)
                     {
                         _logger.LogDebug($"Embedded signing key '{key?.KeyId}' has a valid subject DN ({certificate.Subject}) and/or issuer DN ({certificate.Issuer}) for issuer '{token?.Issuer}'.");
                         return true;
