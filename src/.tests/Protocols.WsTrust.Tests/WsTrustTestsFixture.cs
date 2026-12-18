@@ -106,10 +106,10 @@ namespace Solid.Identity.Protocols.WsTrust.Tests
             return channel;
         }
 
-        public IWsTrustChannelContract CreateWsTrust13IssuedTokenClient(string subject, string clientTokenType = Saml2TokenType, string appliesTo = "urn:tests", string issuer = "urn:test:issuer", SecurityAlgorithmSuite securityAlgorithmSuite = null)
+        public IWsTrustChannelContract CreateWsTrust13IssuedTokenClient(string subject, string clientTokenType = Saml2TokenType, string appliesTo = "urn:tests", string issuer = "urn:test:issuer", SecurityAlgorithmSuite securityAlgorithmSuite = null, X509Certificate2 signingCertificate = null)
         {
             var identity = CreateIdentity(subject);
-            var token = CreateSecurityToken(identity, clientTokenType, appliesTo, issuer);
+            var token = CreateSecurityToken(identity, clientTokenType, appliesTo, issuer, signingCertificate);
             if (!_handlers.TryGetValue(clientTokenType, out var handler))
                 throw new Exception($"Security handler not found for '{clientTokenType}'");
             var properties = new Dictionary<string, object>
@@ -259,13 +259,13 @@ namespace Solid.Identity.Protocols.WsTrust.Tests
             return new ClaimsIdentity(claims, "Federated", ClaimTypes.NameIdentifier, ClaimTypes.Role);
         }
 
-        private SecurityToken CreateSecurityToken(ClaimsIdentity identity, string tokenTypeIdentifier, string appliesTo, string issuer)
+        private SecurityToken CreateSecurityToken(ClaimsIdentity identity, string tokenTypeIdentifier, string appliesTo, string issuer, X509Certificate2 signingCertificate = null)
         {
             var descriptor = new SecurityTokenDescriptor
             {
                 Audience = appliesTo,
                 Issuer = issuer,
-                SigningCredentials = new X509SigningCredentials(ClientCertificate),
+                SigningCredentials = new X509SigningCredentials(signingCertificate ?? ClientCertificate),
                 NotBefore = DateTime.UtcNow,
                 IssuedAt = DateTime.UtcNow,
                 Expires = DateTime.UtcNow.AddHours(1),
